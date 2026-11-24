@@ -14,9 +14,10 @@ jobs:
           python-version: '3.12'
       - run: pip install requests beautifulsoup4
       - run: python scripts/import_tagex.py
+      - run: python scripts/normalize_tagex.py
       - uses: actions/upload-artifact@v4
         with:
           name: tagex-raw
-          path: output/tagex_raw.json
+          path: output/*.json
           if-no-files-found: error
           retention-days: 7
