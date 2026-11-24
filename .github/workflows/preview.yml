@@ -20,6 +20,14 @@ jobs:
           run-id: ${{ inputs.source_run }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: output
+      - run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          rows=json.loads(Path('output/tagex_raw.json').read_text())
+          for r in rows[:8]:
+              print(json.dumps({k:r.get(k) for k in ('tagex_id','title','images')},ensure_ascii=False))
+          PY
       - run: python scripts/preview_images.py
       - run: |
           mkdir -p preview
