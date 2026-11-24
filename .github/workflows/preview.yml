@@ -25,8 +25,15 @@ jobs:
           import json
           from pathlib import Path
           rows=json.loads(Path('output/tagex_raw.json').read_text())
-          for r in rows[:8]:
-              print(json.dumps({k:r.get(k) for k in ('tagex_id','title','images')},ensure_ascii=False))
+          catalog=json.loads(Path('output/catalog.json').read_text())
+          ids=set()
+          for r in catalog:
+              if str(r.get('manufacturer_number')) in ('9400268','9400278'):
+                  ids.add(str(r['tagex_id']))
+                  print('PRICE_REVIEW',json.dumps(r,ensure_ascii=False))
+          for r in rows:
+              if str(r['tagex_id']) in ids:
+                  print('SOURCE_REVIEW',json.dumps(r,ensure_ascii=False))
           PY
       - run: python scripts/preview_images.py
       - run: |
