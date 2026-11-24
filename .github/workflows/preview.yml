@@ -49,6 +49,13 @@ jobs:
           assert marker in html
           html = html.replace(marker, '<script type="application/json" id="embedded-catalog">'+data+'</script>'+marker, 1)
           html = html.replace("fetch('catalog.json')", "Promise.resolve({ok:true,json:()=>Promise.resolve(JSON.parse(document.getElementById('embedded-catalog').textContent))})")
+          import base64
+          for name,mime in [('logo.png','image/png'),('forside.jpg','image/jpeg')]:
+              asset=Path(name)
+              if asset.exists():
+                  html=html.replace('src="'+name+'"','src="data:'+mime+';base64,'+base64.b64encode(asset.read_bytes()).decode()+'"')
+              else:
+                  print('Missing branding asset:',name)
           Path('preview/index.html').write_text(html,encoding='utf-8')
           PY
       - run: |
