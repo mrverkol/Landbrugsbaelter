@@ -1,0 +1,50 @@
+name: Build webshop preview
+on:
+  workflow_dispatch:
+    inputs:
+      source_run:
+        description: Successful catalog import run ID
+        required: true
+        default: '45484933629'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: tagex-raw
+          run-id: ${{ inputs.source_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: output
+      - run: |
+          mkdir -p preview
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          rows = json.loads(Path('output/catalog.json').read_text(encoding='utf-8'))
+          assert len(rows) > 0
+          data = json.dumps(rows, ensure_ascii=False).replace('<', '\\u003c')
+          html = Path('index.html').read_text(encoding='utf-8')
+          marker = '<script>'
+          assert marker in html
+          html = html.replace(marker, '<script type="application/json" id="embedded-catalog">'+data+'</script>'+marker, 1)
+          html = html.replace("fetch('catalog.json')", "Promise.resolve({ok:true,json:()=>Promise.resolve(JSON.parse(document.getElementById('embedded-catalog').textContent))})")
+          Path('preview/index.html').write_text(html,encoding='utf-8')
+          PY
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html=Path('preview/index.html').read_text()
+          Path('/tmp/preview.js').write_text(re.search(r'<script>(.*?)</script>',html,re.S).group(1))
+          PY
+          node --check /tmp/preview.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: webshop-offline
+          path: preview/index.html
+          retention-days: 7
