@@ -22,3 +22,13 @@ jobs:
           path: output/*.json
           if-no-files-found: error
           retention-days: 7
+      - run: |
+          mkdir -p preview
+          cp index.html preview/
+          cp output/catalog.json preview/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: webshop-preview
+          path: preview/
+          if-no-files-found: error
+          retention-days: 7
