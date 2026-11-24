@@ -20,6 +20,7 @@ jobs:
           run-id: ${{ inputs.source_run }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: output
+      - run: python scripts/preview_images.py
       - run: |
           mkdir -p preview
           python - <<'PY'
