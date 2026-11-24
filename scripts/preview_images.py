@@ -37,6 +37,11 @@ for row in rows:
             u = urlsplit(url)
             if u.scheme == "https" and (u.hostname == "tagex.de" or (u.hostname or "").endswith(".tagex.de")):
                 candidates.append(url)
+    if not candidates:
+        for img in source.get("images", []):
+            u = urlsplit(img)
+            if u.scheme == "https" and u.hostname == "landmaschinenshop.tagex.de" and u.path.startswith("/media/image/") and "laufband" in u.path.lower() and u.path.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+                candidates.append(img)
     row["product_images"] = list(dict.fromkeys(candidates))
 (root/"catalog.json").write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
 print("Explicit product images:", sum(bool(r["product_images"]) for r in rows), "/", len(rows))
