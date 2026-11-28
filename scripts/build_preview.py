@@ -3,11 +3,29 @@ import argparse
 import base64
 import json
 from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def build(catalog_path, preview_path):
+def embed_images(rows):
+    urls = sorted({url for row in rows for url in row.get("product_images", [])})
+    images = {}
+    for url in urls:
+        parsed = urlsplit(url)
+        if parsed.scheme != "https" or parsed.hostname != "landmaschinenshop.tagex.de":
+            raise ValueError(f"Unexpected product image source: {url}")
+        with urlopen(url, timeout=20) as response:
+            mime = response.headers.get_content_type()
+            if mime not in {"image/jpeg", "image/png", "image/webp"}:
+                raise ValueError(f"Unexpected product image format: {mime}")
+            images[url] = f"data:{mime};base64," + base64.b64encode(response.read()).decode("ascii")
+    print(f"Embedded {len(images)} product images for {len(rows)} catalog rows")
+    return images
+
+
+def build(catalog_path, preview_path, *, include_product_images=False):
     rows = json.loads(catalog_path.read_text(encoding="utf-8"))
     if not isinstance(rows, list) or not rows:
         raise ValueError("The preview requires a non-empty catalog")
@@ -19,6 +37,18 @@ def build(catalog_path, preview_path):
         raise ValueError("The storefront catalog entry point has changed")
     html = html.replace(marker, '<script type="application/json" id="embedded-catalog">' + embedded + "</script>" + marker)
     html = html.replace(fetch, "Promise.resolve({ok:true,json:()=>JSON.parse(document.getElementById('embedded-catalog').textContent)})")
+    if include_product_images:
+        image_json = json.dumps(embed_images(rows), separators=(",", ":")).replace("<", "\\u003c")
+        image_tag = '<script type="application/json" id="embedded-product-images">' + image_json + "</script>"
+        html = html.replace(marker, image_tag + marker, 1)
+        catalog = "JSON.parse(document.getElementById('embedded-catalog').textContent)"
+        html = html.replace(catalog, """(() => {
+  const images = JSON.parse(document.getElementById('embedded-product-images').textContent);
+  return """ + catalog + """.map(row => ({
+    ...row,
+    product_images: (row.product_images || []).map(url => images[url])
+  }));
+})()""", 1)
     for name, mime in (("logo.png", "image/png"), ("forside.jpg", "image/jpeg")):
         data = base64.b64encode((ROOT / name).read_bytes()).decode("ascii")
         html = html.replace(f'src="{name}"', f'src="data:{mime};base64,{data}"')
@@ -30,5 +60,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("catalog", type=Path)
     parser.add_argument("preview", type=Path)
+    parser.add_argument("--embed-product-images", action="store_true")
     args = parser.parse_args()
-    build(args.catalog, args.preview)
+    build(args.catalog, args.preview, include_product_images=args.embed_product_images)

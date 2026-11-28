@@ -25,11 +25,12 @@ jobs:
           python scripts/normalize_tagex.py
           python scripts/merge_catalog.py
           python scripts/preview_images.py
-          python scripts/build_preview.py output/catalog.json preview/index.html
+          python scripts/build_preview.py output/catalog.json preview/index.html --embed-product-images
       - if: inputs.source_run == ''
-        run: python scripts/build_preview.py catalog.json preview/index.html
+        run: python scripts/build_preview.py catalog.json preview/index.html --embed-product-images
       - uses: actions/upload-artifact@v4
         with:
           name: webshop-offline
           path: preview/index.html
+          if-no-files-found: error
           retention-days: 7
