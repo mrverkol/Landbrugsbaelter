@@ -60,7 +60,41 @@ function send(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
+const previewOrigin = 'https://agritracks-checkout.onrender.com';
+origins.add(previewOrigin);
+
+const assetTypes = new Map([
+  ['/checkout/shop.js', 'text/javascript; charset=utf-8'],
+  ['/forside-da.png', 'image/png'], ['/forside-en.png', 'image/png'],
+  ...['agco-fendt-caterpillar-en','case-ih-en','claas-en','john-deere-mejetaerskere-en','john-deere-traktorer-en','new-holland-en','tagex-trexell-en']
+    .map(name => ['/brochurer/' + name + '.pdf', 'application/pdf'])
+]);
+const previewHtml = html.replace('</head>', '<meta name="agritracks-checkout-api" content="' + previewOrigin + '"></head>')
+  .replace('</body>', '<script src="/checkout/shop.js"></script></body>');
+
 createServer(async (req, res) => {
+  if (req.method === 'GET' && req.url === '/preview') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' });
+    return res.end(previewHtml);
+  }
+  if (req.method === 'GET' && assetTypes.has(req.url)) {
+    try {
+      const data = readFileSync(new URL('..' + req.url, import.meta.url));
+      res.writeHead(200, { 'Content-Type': assetTypes.get(req.url) });
+      return res.end(data);
+    } catch {
+      return send(res, 404, { error: 'Not found' });
+    }
+  }
+  if (req.method === 'GET' && req.url === '/ready') {
+    const checks = await Promise.allSettled([
+      query('SELECT 1 FROM agritracks_orders LIMIT 1'),
+      account('session', { token: '0'.repeat(64) })
+    ]);
+    const database = checks[0].status === 'fulfilled';
+    const scandiAdmin = checks[1].status === 'fulfilled';
+    return send(res, database && scandiAdmin ? 200 : 503, { database, scandiAdmin });
+  }
   const origin = req.headers.origin;
   if (req.method === 'GET' && req.url === '/health') return send(res, 200, { status: 'ok' });
   if (!origins.has(origin)) return send(res, 403, { error: 'Origin not allowed' });
