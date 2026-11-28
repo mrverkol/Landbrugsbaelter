@@ -69,7 +69,7 @@ const assetTypes = new Map([
   ...['agco-fendt-caterpillar-en','case-ih-en','claas-en','john-deere-mejetaerskere-en','john-deere-traktorer-en','new-holland-en','tagex-trexell-en']
     .map(name => ['/brochurer/' + name + '.pdf', 'application/pdf'])
 ]);
-const previewHtml = html.replace('</head>', '<meta name="agritracks-checkout-api" content="' + previewOrigin + '"></head>')
+const previewHtml = html.includes('name="agritracks-checkout-api"') ? html : html.replace('</head>', '<meta name="agritracks-checkout-api" content="' + previewOrigin + '"></head>')
   .replace('</body>', '<script src="/checkout/shop.js"></script></body>');
 
 createServer(async (req, res) => {
