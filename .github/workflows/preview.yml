@@ -3,9 +3,8 @@ on:
   workflow_dispatch:
     inputs:
       source_run:
-        description: Successful catalog import run ID
-        required: true
-        default: '45484933629'
+        description: Optional TAGEX import run ID. By default use the checked-in catalog.
+        required: false
 permissions:
   contents: read
   actions: read
@@ -15,57 +14,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
+        if: inputs.source_run != ''
         with:
           name: tagex-raw
           run-id: ${{ inputs.source_run }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: output
-      - run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          rows=json.loads(Path('output/tagex_raw.json').read_text())
-          catalog=json.loads(Path('output/catalog.json').read_text())
-          ids=set()
-          for r in catalog:
-              if str(r.get('manufacturer_number')) in ('9400268','9400278'):
-                  ids.add(str(r['tagex_id']))
-                  print('PRICE_REVIEW',json.dumps(r,ensure_ascii=False))
-          for r in rows:
-              if str(r['tagex_id']) in ids:
-                  print('SOURCE_REVIEW',json.dumps(r,ensure_ascii=False))
-          PY
-      - run: python scripts/preview_images.py
-      - run: |
-          mkdir -p preview
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          rows = json.loads(Path('output/catalog.json').read_text(encoding='utf-8'))
-          assert len(rows) > 0
-          data = json.dumps(rows, ensure_ascii=False).replace('<', '\\u003c')
-          html = Path('index.html').read_text(encoding='utf-8')
-          marker = '<script>'
-          assert marker in html
-          html = html.replace(marker, '<script type="application/json" id="embedded-catalog">'+data+'</script>'+marker, 1)
-          html = html.replace("fetch('catalog.json')", "Promise.resolve({ok:true,json:()=>Promise.resolve(JSON.parse(document.getElementById('embedded-catalog').textContent))})")
-          import base64
-          for name,mime in [('logo.png','image/png'),('forside.jpg','image/jpeg')]:
-              asset=Path(name)
-              if asset.exists():
-                  html=html.replace('src="'+name+'"','src="data:'+mime+';base64,'+base64.b64encode(asset.read_bytes()).decode()+'"')
-              else:
-                  print('Missing branding asset:',name)
-          Path('preview/index.html').write_text(html,encoding='utf-8')
-          PY
-      - run: |
-          python - <<'PY'
-          from pathlib import Path
-          import re
-          html=Path('preview/index.html').read_text()
-          Path('/tmp/preview.js').write_text(re.search(r'<script>(.*?)</script>',html,re.S).group(1))
-          PY
-          node --check /tmp/preview.js
+      - if: inputs.source_run != ''
+        run: |
+          python scripts/normalize_tagex.py
+          python scripts/merge_catalog.py
+          python scripts/preview_images.py
+          python scripts/build_preview.py output/catalog.json preview/index.html
+      - if: inputs.source_run == ''
+        run: python scripts/build_preview.py catalog.json preview/index.html
       - uses: actions/upload-artifact@v4
         with:
           name: webshop-offline
