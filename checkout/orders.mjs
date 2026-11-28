@@ -26,7 +26,7 @@ export function createCheckout({ products, query, account, sendConfirmation }) {
       const customer = {};
       for (const field of [...fields, 'cvr']) {
         const source = accountCustomer && ['company', 'email', 'cvr'].includes(field)
-          ? accountCustomer[field]
+          ? (field === 'cvr' ? accountCustomer.registration_no ?? accountCustomer.cvr ?? '' : accountCustomer[field])
           : input.customer?.[field];
         if (typeof source !== 'string' || source.length > 200 || (field !== 'cvr' && !source.trim())) {
           throw new Error('Invalid customer information: ' + field);
