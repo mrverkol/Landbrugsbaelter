@@ -1,6 +1,7 @@
 """Build a self-contained preview of the existing storefront."""
 import argparse
 import base64
+import hashlib
 import json
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -16,6 +17,10 @@ def embed_images(rows):
         parsed = urlsplit(url)
         if parsed.scheme != "https" or parsed.hostname != "landmaschinenshop.tagex.de":
             raise ValueError(f"Unexpected product image source: {url}")
+        cached = ROOT / "scripts" / "preview-assets" / (hashlib.sha256(url.encode()).hexdigest() + ".jpg")
+        if cached.is_file():
+            images[url] = "data:image/jpeg;base64," + base64.b64encode(cached.read_bytes()).decode("ascii")
+            continue
         with urlopen(url, timeout=20) as response:
             mime = response.headers.get_content_type()
             if mime not in {"image/jpeg", "image/png", "image/webp"}:
