@@ -1,0 +1,61 @@
+name: Import AgriTracks website ZIP
+on:
+  push:
+    branches: [main]
+    paths:
+      - Landbrugsbaelter-DA-EN.zip
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Extract and verify approved website package
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import zipfile
+          archive=Path("Landbrugsbaelter-DA-EN.zip")
+          required={"index.html","forside-da.png","forside-en.png"}
+          with zipfile.ZipFile(archive) as z:
+              names=set()
+              entries=[]
+              for info in z.infolist():
+                  if info.is_dir():
+                      continue
+                  path=info.filename.replace(chr(92),"/")
+                  dest=PurePosixPath(path)
+                  if dest.is_absolute() or ".." in dest.parts:
+                      raise ValueError(f"Unsafe ZIP path: {path}")
+                  if path not in required and not (path.startswith("brochurer/") and path.endswith(".pdf")):
+                      raise ValueError(f"Unexpected file: {path}")
+                  names.add(path)
+                  entries.append((info,path))
+              if not required.issubset(names):
+                  raise ValueError("Missing one or more required website files")
+              brochures=sorted(n for n in names if n.startswith("brochurer/"))
+              if len(brochures)!=7:
+                  raise ValueError(f"Expected 7 PDF brochures, found {len(brochures)}")
+              index=z.read("index.html").decode("utf-8")
+              for path in ("forside-da.png","forside-en.png",*brochures):
+                  if path not in index:
+                      raise ValueError(f"Site does not reference {path}")
+              for info,path in entries:
+                  target=Path(path)
+                  target.parent.mkdir(parents=True,exist_ok=True)
+                  target.write_bytes(z.read(info))
+          print(f"Verified and unpacked {len(names)} website files, including {len(brochures)} brochures")
+          PY
+      - name: Commit website assets and remove ZIP package
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- index.html forside-da.png forside-en.png brochurer/
+          git rm -f -- Landbrugsbaelter-DA-EN.zip
+          if ! git diff --cached --quiet; then
+            git commit -m "Udgiv godkendt AgriTracks DA/EN webshop fra ZIP"
+            git push
+          fi
