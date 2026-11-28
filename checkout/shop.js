@@ -102,7 +102,7 @@
       const session = await post('/api/account/session', { token: result.token });
       if (!session.customer) throw new Error('Account not found');
       token = result.token;
-      account = session.customer;
+      account = { ...session.customer, cvr: session.customer.registration_no ?? session.customer.cvr ?? '' };
       login();
     });
     const apply = add('button', words('Ansøg om konto', 'Apply for an account'));
