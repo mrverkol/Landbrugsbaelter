@@ -1,0 +1,35 @@
+{
+  "source_url": "https://landmaschinenshop.tagex.de/gummilaufbaender/",
+  "retrieved_on": "2026-11-28",
+  "raw_sha256": "6db794546f1e76127969f57ba1f30fafbcebd61b8facaa4cfd4d84ddc6495fbc",
+  "supplier_rows": 133,
+  "supplier_unique_ids": 133,
+  "supplier_unique_numbers": 43,
+  "technical_source_rows": 113,
+  "catalog_only_rows": 44,
+  "catalog_records": 177,
+  "matched_records": 175,
+  "product_groups": 89,
+  "historical_runs": [
+    {
+      "run_id": 45483157401,
+      "revision": "06f3e94",
+      "supplier_rows": 133,
+      "catalog_records": 133
+    },
+    {
+      "run_id": 45484933629,
+      "revision": "6eca0f0",
+      "supplier_rows": 133,
+      "catalog_records": 133,
+      "verified_groups_with_037deae": 45
+    },
+    {
+      "run_id": 45629915292,
+      "revision": "ba9c497",
+      "supplier_rows": 133,
+      "catalog_records": 177,
+      "verified_groups_with_94f39a9": 87
+    }
+  ]
+}

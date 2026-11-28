@@ -1,6 +1,6 @@
 import json, re, unicodedata
 from pathlib import Path
-from decimal import Decimal, ROUND_CEILING
+from decimal import Decimal
 from collections import defaultdict
 
 def normalize(row):
@@ -17,18 +17,20 @@ def normalize(row):
     maker = re.search(r'Gummilaufband\s*(Trackman|Trexell|TAGEX)',head,re.I)
     if not maker: raise ValueError(head)
     number = head.split()[-1]
-    price = Decimal(field(r'([\d.]+,\d{2})\s*€').replace(".","").replace(",","."))
+    price_text = field(r'([\d.]+,\d{2})\s*€', False)
+    price = Decimal(price_text.replace(".", "").replace(",", ".")) if price_text else None
     width = field(r'Breite:\s*([\d.,]+)\s*mm')
     weight = field(r'Gewicht:\s*([\d.,]+)\s*kg',False)
     fit = field(r'Passend zu Marke:\s*([^\n]+)')
     status = "contact" if "Jetzt Kontakt mit uns aufnehmen" in t else "available" if "Sofort versandfertig" in t else "unknown"
-    return dict(tagex_id=row["tagex_id"],source_url=row["source_url"],source_title=title,manufacturer=maker.group(1),manufacturer_number=number,source_description=desc,comparison_numbers=[x.strip() for x in re.sub(r'^\s*Vergleichs-Nr\.:\s*','',refs).split(",") if x.strip()],fitment_source=[x.strip() for x in fit.split(",") if x.strip()],width_mm=float(width.replace(",",".")),weight_kg=float(weight.replace(",",".")) if weight else None,price_eur=float(price),example_price_dkk=int((price*Decimal("7.50")/10).to_integral_value(rounding=ROUND_CEILING)*10),availability=status,images=row["images"])
+    return dict(tagex_id=row["tagex_id"],source_url=row["source_url"],source_title=title,manufacturer=maker.group(1),manufacturer_number=number,source_description=desc,comparison_numbers=[x.strip() for x in re.sub(r'^\s*Vergleichs-Nr\.:\s*','',refs).split(",") if x.strip()],fitment_source=[x.strip() for x in fit.split(",") if x.strip()],width_mm=float(width.replace(",",".")),weight_kg=float(weight.replace(",",".")) if weight else None,price_eur=float(price) if price is not None else None,availability=status,images=row["images"])
 
 def main():
     root=Path("output")
     raw=json.loads((root/"tagex_raw.json").read_text(encoding="utf-8"))
     rows=[normalize(r) for r in raw]
-    assert len({r["tagex_id"] for r in rows})==len(rows)
+    if len({r["tagex_id"] for r in rows}) != len(rows):
+        raise ValueError("Duplicate supplier IDs")
     groups=defaultdict(list)
     for r in rows:
         groups[(r["manufacturer"],r["manufacturer_number"],r["width_mm"])].append(r)

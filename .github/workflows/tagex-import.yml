@@ -16,6 +16,7 @@ jobs:
       - run: python scripts/import_tagex.py
       - run: python scripts/normalize_tagex.py
       - run: python scripts/merge_catalog.py
+      - run: python scripts/preview_images.py
       - uses: actions/upload-artifact@v4
         with:
           name: tagex-raw
@@ -24,7 +25,7 @@ jobs:
           retention-days: 7
       - run: |
           mkdir -p preview
-          cp index.html preview/
+          cp index.html logo.png forside.jpg preview/
           cp output/catalog.json preview/
       - uses: actions/upload-artifact@v4
         with:
