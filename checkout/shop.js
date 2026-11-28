@@ -120,7 +120,10 @@
   async function checkout() {
     reset(words('Bestilling', 'Checkout'));
     const status = add('p', words('Henter ordresum …', 'Loading order total …'));
-    const items = Array.from(basket, ([id, quantity]) => ({ id: String(id), quantity }));
+    const items = Array.from(basket, ([id, quantity]) => {
+      const product = rows.find(row => String(row.tagex_id) === String(id));
+      return { id: String(product?.preferred_source_id ?? id), quantity };
+    });
     const input = { items, currency: document.getElementById('currency').value, token, language: language() };
     let quote;
     try {
