@@ -5,6 +5,13 @@ const fields = ['company', 'contact', 'email', 'phone', 'address', 'postal', 'ci
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const sessionToken = /^[a-f0-9]{64}$/;
 
+function withVat(pricing, country) {
+  const code = String(country ?? '').trim().toUpperCase();
+  const domestic = ['DK', 'DNK', 'DANMARK', 'DENMARK'].includes(code);
+  const vat = domestic ? Math.round(pricing.totalExcludingVat / 4) : null;
+  return { ...pricing, vat, totalIncludingVat: vat === null ? null : pricing.totalExcludingVat + vat };
+}
+
 export function createCheckout({ products, query, account, sendConfirmation }) {
   async function getCustomer(token) {
     if (!token) return null;
@@ -17,7 +24,7 @@ export function createCheckout({ products, query, account, sendConfirmation }) {
   return {
     async quote(input) {
       const customer = await getCustomer(input.token);
-      return priceOrder(input.items, products, input.currency, Number(customer?.discount_percent ?? 0));
+      return withVat(priceOrder(input.items, products, input.currency, Number(customer?.discount_percent ?? 0)), input.country ?? customer?.country);
     },
 
     async placeOrder(input) {
@@ -42,7 +49,9 @@ export function createCheckout({ products, query, account, sendConfirmation }) {
       const existing = await query('SELECT payload, fingerprint, sent_at FROM agritracks_orders WHERE id = $1', [id]);
       let record = existing.rows[0];
       if (!record) {
-        const pricing = priceOrder(input.items, products, input.currency, Number(accountCustomer?.discount_percent ?? 0));
+        const pricing = withVat(priceOrder(input.items, products, input.currency, Number(accountCustomer?.discount_percent ?? 0)), customer.country);
+        if (pricing.totalIncludingVat === null) throw new Error('VAT must be confirmed for this delivery country');
+        if (input.expectedTotalIncludingVat !== pricing.totalIncludingVat) throw new Error('Order total has changed');
         const order = { id, customer, accountId: accountCustomer?.id ?? null, language, pricing, status: 'awaiting_invoice' };
         const insert = await query(
           'INSERT INTO agritracks_orders (id, fingerprint, payload) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING payload, fingerprint, sent_at',
