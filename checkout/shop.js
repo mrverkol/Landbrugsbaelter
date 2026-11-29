@@ -111,6 +111,37 @@
       updateHeaderLanguage();
       login();
     });
+    const passwordButton = add('button', words('Opret eller nulstil adgangskode', 'Set or reset password'));
+    passwordButton.onclick = requestPassword;
+  }
+
+  function requestPassword() {
+    reset(words('Opret eller nulstil adgangskode', 'Set or reset password'));
+    const form = add('form', '');
+    field(form, 'email', 'E-mail').autocomplete = 'email';
+    send(form, words('Send link', 'Send link'), async (input, status) => {
+      await post('/api/account/forgot-password', input);
+      status.textContent = words('Hvis kontoen har adgang til AgriTracks, sender vi et link på e-mail.',
+        'If the account has access to AgriTracks, we will email a link.');
+    });
+  }
+
+  function choosePassword(resetToken) {
+    reset(words('Vælg adgangskode', 'Set your password'));
+    const form = add('form', '');
+    const password = field(form, 'password', words('Adgangskode (mindst 16 tegn)', 'Password (at least 16 characters)'));
+    password.minLength = 16;
+    password.autocomplete = 'new-password';
+    send(form, words('Gem adgangskode', 'Save password'), async input => {
+      await post('/api/account/reset-password', { token: resetToken, password: input.password });
+      token = '';
+      account = null;
+      try { sessionStorage.removeItem(sessionKey); } catch {}
+      updateHeaderLanguage();
+      login();
+      add('p', words('Adgangskoden er gemt. Log ind med din nye adgangskode.',
+        'Your password has been saved. Sign in with your new password.'));
+    });
   }
 
   function application() {
@@ -340,6 +371,11 @@
       try { sessionStorage.removeItem(sessionKey); } catch {}
       updateHeaderLanguage();
     });
+  }
+  const resetToken = /^#reset-password=([a-f0-9]{64})$/.exec(location.hash)?.[1];
+  if (resetToken) {
+    history.replaceState(history.state, '', location.pathname + location.search);
+    choosePassword(resetToken);
   }
   new MutationObserver(updateBasket).observe(basketPanel, { childList: true });
   updateBasket();
