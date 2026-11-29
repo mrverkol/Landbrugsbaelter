@@ -281,6 +281,7 @@ test('checkout accepts an alternative delivery address on review without a real 
   }
   await page.locator('dialog form').first().getByRole('button', { name: 'Review order' }).click();
   const review = page.locator('dialog');
+  await review.getByRole('button', { name: 'Place order' }).waitFor();
   assert.match(await review.innerText(), /Billing address/);
   assert.match(await review.innerText(), /Delivery address/);
   assert.match(await review.innerText(), /Delivery Road 2/);
