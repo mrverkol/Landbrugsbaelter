@@ -78,7 +78,7 @@
   const labels = [
     ['company', 'Virksomhed', 'Company'], ['cvr', 'CVR- eller momsnummer', 'Company or VAT number'],
     ['contact', 'Kontaktperson', 'Contact person'], ['email', 'E-mail', 'Email'], ['phone', 'Telefon', 'Telephone'],
-    ['address', 'Adresse', 'Address'], ['postal', 'Postnummer', 'Postal code'], ['city', 'By', 'City'], ['country', 'Leveringsland', 'Delivery country']
+    ['address', 'Adresse', 'Address'], ['postal', 'Postnummer', 'Postal code'], ['city', 'By', 'City'], ['country', 'Leveringsland (landekode, fx DK)', 'Delivery country (country code, e.g. DK)']
   ];
 
   function login() {
@@ -132,9 +132,9 @@
     }
     status.remove();
     send(form, words('Gennemse bestilling', 'Review order'), async (customer, message) => {
-      const quote = await post('/api/quote', { ...input, country: customer.country });
+      const quote = await post('/api/quote', { ...input, country: customer.country, cvr: customer.cvr });
       if (quote.totalIncludingVat === null) {
-        message.textContent = words('Kontakt os for en ordreoversigt inkl. moms til dette leveringsland.', 'Contact us for an order summary including VAT for this delivery country.');
+        message.textContent = words('Ved levering i EU skal du angive landekoden (fx DE) og et gyldigt EU-momsnummer med landekode. Kontakt os, hvis nummeret ikke kan verificeres, eller leveringen er uden for EU.', 'For EU delivery, enter the country code (e.g. DE) and a valid EU VAT number with its country prefix. Contact us if verification fails or delivery is outside the EU.');
         return;
       }
       if (!dialog.open) return;
@@ -157,7 +157,7 @@
       for (const [label, cents] of [
         [words('Varer ekskl. moms', 'Items excluding VAT'), quote.subtotal],
         [words('Fragt ekskl. moms', 'Shipping excluding VAT'), quote.shipping],
-        [words('Moms (25 %)', 'VAT (25%)'), quote.vat],
+        [words('Moms', 'VAT'), quote.vat],
         [words('I alt inkl. moms', 'Total including VAT'), quote.totalIncludingVat]
       ]) {
         add('dt', label, summary);
