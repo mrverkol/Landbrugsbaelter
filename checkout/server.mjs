@@ -33,9 +33,14 @@ async function sendConfirmation(order, key) {
   const da = order.language === 'da';
   const money = new Intl.NumberFormat(da ? 'da-DK' : 'en-IE', { style: 'currency', currency: order.pricing.currency });
   const subject = (da ? 'Agritracks ordrebekræftelse ' : 'Agritracks order confirmation ') + order.id;
+  const delivery = order.shippingAddress;
+  const formatAddress = address => [address.company, address.contact, address.phone,
+    address.address, address.postal + ' ' + address.city, address.country].filter(Boolean);
   const text = [
-    subject, order.customer.company, order.customer.contact,
-    order.customer.address, order.customer.postal + ' ' + order.customer.city, order.customer.country, '',
+    subject, da ? 'Faktureringsadresse:' : 'Billing address:',
+    ...formatAddress(order.customer), '',
+    da ? 'Leveringsadresse:' : 'Delivery address:',
+    ...formatAddress(delivery ?? order.customer), '',
     ...order.pricing.lines.map(line => line.quantity + ' × ' + line.number + ' — ' + money.format(line.lineCents / 100)),
     (da ? 'Fragt ekskl. moms: ' : 'Shipping excluding VAT: ') + money.format(order.pricing.shipping / 100),
     (da ? 'I alt ekskl. moms: ' : 'Total excluding VAT: ') + money.format(order.pricing.totalExcludingVat / 100),
@@ -55,15 +60,19 @@ async function sendConfirmation(order, key) {
     [line.number, line.quantity, money.format(line.unitCents / 100), money.format(line.lineCents / 100)].map(value => cell(value)).join('') + '</tr>').join('');
   const columns = (da ? ['Varenummer','Antal','Stykpris','Beløb'] : ['Part number','Quantity','Unit price','Amount']).map(value => cell(value, 'th')).join('');
   const summary = totals.map(([label, cents]) => '<tr>' + cell(label) + cell(money.format(cents / 100)) + '</tr>').join('');
-  const address = [order.customer.company, order.customer.contact, order.customer.address,
-    order.customer.postal + ' ' + order.customer.city, order.customer.country, order.customer.cvr].filter(Boolean).map(esc).join('<br>');
+  const billingAddress = [...formatAddress(order.customer), order.customer.cvr].filter(Boolean).map(esc).join('<br>');
+  const deliveryAddress = formatAddress(delivery ?? order.customer).map(esc).join('<br>');
   const html = '<!doctype html><html lang="' + order.language + '"><body style="margin:0;background:#eef3fa;font:16px Arial,sans-serif;color:#102452">' +
     '<table role="presentation" width="100%"><tr><td align="center" style="padding:24px 12px">' +
     '<table role="presentation" width="100%" style="max-width:680px;background:white"><tr><td style="background:#102452;color:white;padding:22px 24px">' +
     '<strong style="font-size:24px">Agritracks</strong><br>SCANDI Trade ApS</td></tr><tr><td style="padding:24px">' +
     '<h1 style="font-size:24px">' + (da ? 'Ordrebekræftelse' : 'Order confirmation') + '</h1>' +
     '<p>' + (da ? 'Ordrenummer' : 'Order number') + ' <strong>' + esc(order.id) + '</strong></p>' +
-    '<p style="line-height:1.5">' + address + '</p><table width="100%" style="border-collapse:collapse"><thead><tr>' +
+    '<p style="line-height:1.5"><strong>' + (da ? 'Faktureringsadresse' : 'Billing address') +
+    '</strong><br>' + billingAddress + '</p>' +
+    '<p style="line-height:1.5"><strong>' + (da ? 'Leveringsadresse' : 'Delivery address') +
+    '</strong><br>' + deliveryAddress + '</p>' +
+    '<table width="100%" style="border-collapse:collapse"><thead><tr>' +
     columns + '</tr></thead><tbody>' + rows + '</tbody></table>' +
     '<table width="100%" style="background:#eef3fa;margin-top:18px;font-weight:bold">' + summary + '</table>' +
     '<p>' + esc(bankTransferNotice(order.language)) + '</p>' +
