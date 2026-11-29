@@ -35,3 +35,7 @@ Endelige handelsvilkår, faktisk modtagelse af kundehenvendelser og samlet slutg
 - [TAGEX-kategorien](https://landmaschinenshop.tagex.de/gummilaufbaender/) viste 137 unikke varekort på seks sider. Alle 133 oprindelige leverandør-ID'er havde samme normaliserede modellister. Fire yderligere Shopware-varekort med stien `/detail/index/sArticle/…` dokumenterer John Deere-tilknytninger for `25P6710` (45461), `30P6710` (45462) og `25F9108` (45468, 45469). De forbindes via producent, bæltekode og bredde, og deres URL'er og numre er gemt under `tagex_fitment_cards`. Der oprettes ingen nye produkt- eller prisrækker.
 - De 177 katalogrækker, inklusive alle 44 tekniske katalogvarianter, bevares. Den aktuelle visningskode grupperer til 87 før og efter ændringen. Tallet 89 ovenfor gælder den tidligere visning og er bevaret i importmanifestet.
 - Maskinvalg kombinerer dokumenterede TAGEX-tilknytninger med eksisterende brochure- og Trackman-valg. TAGEX-visningen angiver leverandøroplysninger særskilt. CNH og AGCO er ikke valgmuligheder alene. Grimme-kortene angiver kun mærket. Modelserier som `LEXION 5500-5300` står som i kilden.
+
+### Krone BiG X
+
+Ti modeller fra Krones officielle modeloversigt er registreret som maskinreference. De oplyste mål, inklusive bælteenhedens længde, gummibæltets omkreds og breddetilvalg, er særskilt mærket som brugeroplysninger. Krone kan vælges i maskinsøgningen. Ingen varetilknytning er oprettet, da der ikke er dokumenteret et erstatningsbælte til det konkrete undervognssystem. [Referenceoplysninger](data/krone-big-x-reference.json)

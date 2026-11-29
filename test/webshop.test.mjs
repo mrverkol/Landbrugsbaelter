@@ -188,7 +188,16 @@ test('versioned catalog preserves supplier IDs and opens as a self-contained pre
       assert.ok(makes.includes(make), make);
     }
     for (const make of ['CNH', 'AGCO']) assert.ok(!makes.includes(make), make);
+    const krone = JSON.parse(await readFile(join(root, 'data/krone-big-x-reference.json'), 'utf8'));
+    assert.deepEqual(await page.locator('#krone-machine-reference').evaluate(el => JSON.parse(el.textContent)), krone);
+    await page.locator('#brand').selectOption('Krone');
+    const kroneModels = await page.locator('#model option').evaluateAll(options => options.map(option => option.value).filter(Boolean));
+    assert.deepEqual(kroneModels.sort(), krone.series.flatMap(series => series.models).sort());
+    await page.locator('#model').selectOption('BiG X 1180');
+    assert.equal(await cards(page).count(), 0);
+    assert.match(await page.locator('#machine-reference').innerText(), /2413 mm.*6350 mm/);
     await page.locator('#brand').selectOption('Claas');
+    assert.equal(await page.locator('#machine-reference').isVisible(), false);
     await page.locator('#model').selectOption('LEXION 5500-5300');
     assert.ok(await cards(page).count() > 0);
     await page.locator('#brand').selectOption('Grimme');
