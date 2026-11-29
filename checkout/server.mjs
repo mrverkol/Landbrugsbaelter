@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import pg from 'pg';
+import { adminOrders } from './admin-orders.mjs';
 import { createCheckout } from './orders.mjs';
 import { bankTransferNotice } from './order-pricing.mjs';
 
@@ -86,11 +87,38 @@ async function sendConfirmation(order, key) {
   if (!response.ok) throw new Error('Order confirmation could not be sent');
 }
 
+async function requestPassword({ email }) {
+  const { delivery } = await account('forgot-password', { email });
+  if (delivery) {
+    const link = new URL('https://agritracks.eu/');
+    link.hash = 'reset-password=' + delivery.token;
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + RESEND_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: ORDER_EMAIL_FROM, to: [delivery.email],
+        subject: 'AgriTracks – Vælg adgangskode / Set your password',
+        text: 'Vælg din fælles adgangskode / Set your shared password:\n' + link.href +
+          '\n\nLinket udløber efter én time. / This link expires in one hour.'
+      }),
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!response.ok) console.error('AgriTracks password email failed');
+  }
+  return { ok: true };
+}
+
+const readOrders = adminOrders((text, values) => pool.query({ text, values, query_timeout: 6500 }),
+  process.env.AGRITRACKS_ORDERS_TOKEN, send);
 const checkout = createCheckout({ products, query, account, sendConfirmation });
 const origins = new Set(['https://agritracks.eu', 'https://www.agritracks.eu']);
 const routes = new Map([
   ['/api/quote', checkout.quote], ['/api/orders', checkout.placeOrder],
-  ...['login', 'session', 'application', 'logout'].map(action => ['/api/account/' + action, input => account(action, input)])
+  ['/api/account/forgot-password', async input => {
+    try { return await requestPassword(input); }
+    catch { console.error('AgriTracks password request could not be completed'); return { ok: true }; }
+  }],
+  ...['login', 'session', 'application', 'logout', 'reset-password'].map(action => ['/api/account/' + action, input => account(action, input)])
 ]);
 function send(res, status, payload) {
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -110,6 +138,8 @@ const previewHtml = html.includes('name="agritracks-checkout-api"') ? html : htm
   .replace('</body>', '<script src="/checkout/shop.js"></script></body>');
 
 createServer(async (req, res) => {
+  const url = new URL('http://localhost' + (req.url.startsWith('/') ? req.url : '/'));
+  if (url.pathname === '/api/admin/orders') return readOrders(req, res, url);
   if (req.method === 'GET' && req.url === '/preview') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' });
     return res.end(previewHtml);

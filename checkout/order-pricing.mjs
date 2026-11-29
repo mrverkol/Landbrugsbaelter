@@ -27,7 +27,10 @@ export function priceOrder(items, products, currency, discountPercent = 0) {
     const lineCents = count * unitCents;
     quantity += count;
     subtotal += lineCents;
-    return { id, number: product.manufacturer_number, quantity: count, listUnitCents, unitCents, lineCents };
+    return {
+      id, number: product.manufacturer_number, description: product.title_da || product.source_title,
+      quantity: count, listUnitCents, unitCents, lineCents, discountPercent
+    };
   });
 
   const shipping = shippingByCurrency[currency][quantity === 1 ? 0 : 1];
