@@ -1,0 +1,23 @@
+name: Build Agritracks SEO release files
+on:
+  push:
+    branches: [codex/agritracks-seo]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/build-seo.mjs .
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- da en sitemap.xml robots.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Generér danske og engelske SEO-sider fra butikskataloget"
+            git push origin HEAD:refs/heads/codex/agritracks-seo
+          fi

@@ -11,6 +11,8 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - run: node scripts/build-seo.mjs . --check
+      - run: python3 scripts/check-seo.py
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm test
