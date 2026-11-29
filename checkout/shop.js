@@ -146,9 +146,43 @@
       const control = field(form, key, words(da, en), account?.[key] ?? (key === 'country' && language() === 'da' ? 'DK' : ''), key !== 'cvr');
       if (account && ['company', 'email', 'cvr'].includes(key)) control.readOnly = true;
     }
+    const deliveryLabels = [
+      ['company', 'Firma eller modtager', 'Company or recipient', true],
+      ['contact', 'Kontaktperson', 'Contact person', false],
+      ['phone', 'Telefon', 'Phone', false],
+      ['address', 'Leveringsadresse', 'Delivery street address', true],
+      ['postal', 'Postnummer', 'Postal code', true],
+      ['city', 'By', 'City', true],
+      ['country', 'Leveringsland (landekode, fx DK)', 'Delivery country (country code, e.g. DK)', true]
+    ];
+    const shippingToggleLabel = document.createElement('label');
+    shippingToggleLabel.className = 'ag-alternate-delivery-toggle';
+    const shippingToggle = document.createElement('input');
+    shippingToggle.type = 'checkbox';
+    shippingToggleLabel.append(shippingToggle, document.createTextNode(' ' +
+      words('Levering til anden adresse', 'Deliver to another address')));
+    form.append(shippingToggleLabel);
+    const shippingGroup = document.createElement('fieldset');
+    shippingGroup.className = 'ag-delivery-fields';
+    const legend = document.createElement('legend');
+    legend.textContent = words('Anden leveringsadresse', 'Alternative delivery address');
+    shippingGroup.append(legend);
+    const deliveryControls = deliveryLabels.map(([key, da, en, required]) =>
+      [key, field(shippingGroup, 'shipping' + key, words(da, en), '', required)]);
+    form.append(shippingGroup);
+    const updateShippingFields = () => {
+      shippingGroup.hidden = !shippingToggle.checked;
+      for (const [, control] of deliveryControls) control.disabled = !shippingToggle.checked;
+    };
+    shippingToggle.addEventListener('change', updateShippingFields);
+    updateShippingFields();
     status.remove();
-    send(form, words('Gennemse bestilling', 'Review order'), async (customer, message) => {
-      const quote = await post('/api/quote', { ...input, country: customer.country, cvr: customer.cvr });
+    send(form, words('Gennemse bestilling', 'Review order'), async (values, message) => {
+      const customer = Object.fromEntries(labels.map(([key]) => [key, values[key] ?? '']));
+      const shippingAddress = shippingToggle.checked
+        ? Object.fromEntries(deliveryControls.map(([key]) => [key, values['shipping' + key] ?? '']))
+        : null;
+      const quote = await post('/api/quote', { ...input, country: customer.country, cvr: customer.cvr, shippingAddress });
       if (quote.totalIncludingVat === null) {
         message.textContent = words('Ved levering i EU skal du angive landekoden (fx DE) og et gyldigt EU-momsnummer med landekode. Kontakt os, hvis nummeret ikke kan verificeres, eller leveringen er uden for EU.', 'For EU delivery, enter the country code (e.g. DE) and a valid EU VAT number with its country prefix. Contact us if verification fails or delivery is outside the EU.');
         return;
@@ -157,8 +191,26 @@
       reset(words('Gennemse din bestilling', 'Review your order'));
       const back = add('button', words('Ret oplysninger', 'Edit details'));
       back.onclick = () => { dialog.replaceChildren(); add('h2', words('Bestilling', 'Checkout')); dialog.append(form); };
-      const details = add('p', Object.values(customer).filter(Boolean).join(' · '));
+      const editShipping = add('button', shippingAddress
+        ? words('Ret leveringsadresse', 'Edit delivery address')
+        : words('Tilføj anden leveringsadresse', 'Add another delivery address'));
+      editShipping.onclick = () => {
+        dialog.replaceChildren();
+        add('h2', words('Bestilling', 'Checkout'));
+        dialog.append(form);
+        shippingToggle.checked = true;
+        updateShippingFields();
+        deliveryControls[0][1].focus();
+      };
+      const details = add('div', '');
       details.className = 'ag-order-address';
+      add('strong', words('Faktureringsadresse', 'Billing address'), details);
+      add('p', Object.values(customer).filter(Boolean).join(' · '), details);
+      add('strong', words('Leveringsadresse', 'Delivery address'), details);
+      add('p', shippingAddress
+        ? Object.values(shippingAddress).filter(Boolean).join(' · ')
+        : [customer.company, customer.contact, customer.phone, customer.address,
+           customer.postal, customer.city, customer.country].filter(Boolean).join(' · '), details);
       const money = cents => new Intl.NumberFormat(language(), { style: 'currency', currency: input.currency }).format(cents / 100);
       const table = add('table', '');
       const headings = table.createTHead().insertRow();
@@ -183,7 +235,7 @@
         'We will send an invoice with payment details. Payment is by bank transfer.'));
       const confirm = add('form', '');
       send(confirm, words('Afgiv bestilling', 'Place order'), async (_fields, message) => {
-        const draft = { ...input, customer, expectedTotalIncludingVat: quote.totalIncludingVat };
+        const draft = { ...input, customer, shippingAddress, expectedTotalIncludingVat: quote.totalIncludingVat };
       const signature = JSON.stringify(draft);
       if (signature !== orderSignature) {
         orderReference = crypto.randomUUID();
@@ -210,6 +262,12 @@
     .ag-checkout {border:0;border-radius:14px;padding:24px;width:100%;color:#102452;box-shadow:0 18px 65px #071c4933}
     .ag-checkout::backdrop{background:#071c4966}
     .ag-checkout input,.ag-checkout select{margin-bottom:10px}
+    .ag-alternate-delivery-toggle{display:flex;align-items:center;gap:10px;padding:12px;margin:10px 0;border:1px solid #c5d1e1;border-radius:7px;font-weight:700}
+    .ag-alternate-delivery-toggle input{width:auto;margin:0}
+    .ag-delivery-fields{border:1px solid #c5d1e1;border-radius:7px;padding:12px;margin:0 0 14px}
+    .ag-delivery-fields[hidden]{display:none}
+    .ag-delivery-fields legend{font-weight:700;padding:0 6px}
+    .ag-order-address p{margin:6px 0 12px;line-height:1.5}
     .ag-header-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
     header .ag-header-actions #basket-toggle{position:static;float:none}
     @media(max-width:650px){.ag-header-actions{width:100%;justify-content:flex-start}}
