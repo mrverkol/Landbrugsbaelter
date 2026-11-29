@@ -2,6 +2,8 @@
 
 ## 2026-11-29
 
+- Tilføjet valgfri anden leveringsadresse i ordreformularen og ordregennemgangen. Faktureringsadresse og leveringsadresse vises separat, valideres og gemmes i ordren samt vises i dansk/engelsk ordrebekræftelse. Eksisterende adresse bruges som leveringsadresse, når intet alternativ er angivet. Uændret fragtmodel og øvrige kontokundevilkår. Browserkontrol med simuleret ordre og backend-test uden rigtige ordrer tilføjet.
+
 - Udgivet den afprøvede kurv, bankoverførsel og kontokundeadgang via Scandi Admin på Agritracks. Katalogdata er afstemt mod den hidtidige offentlige version. Render rapporterede klar database og forbindelse til Scandi Admin før udgivelsen.
 
 - Indført særskilt SCANDI Trade Agritrack Specialist-logo på den engelske side og bevaret det eksisterende Bæltespecialisten-logo på dansk. Begge skifter med den eksisterende sprogindstilling. Nyt logo er optimeret til en lille WebP-fil, mens katalog, bannere og checkout er uændrede. Ændret i revision `db88908`.
