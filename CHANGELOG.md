@@ -1,5 +1,9 @@
 # Ændringslog for Landbrugsbælter
 
+## 2026-11-29
+
+- Indført særskilt SCANDI Trade Agritrack Specialist-logo på den engelske side og bevaret det eksisterende Bæltespecialisten-logo på dansk. Begge skifter med den eksisterende sprogindstilling. Nyt logo er optimeret til en lille WebP-fil, mens katalog, bannere og checkout er uændrede. Ændret i revision `db88908`.
+
 ## 2026-11-28
 
 - Afstemt tre historiske TAGEX-arkiver mod en ny import. Versionsstyret 177 katalogrækker med alle 133 leverandør-ID'er og 44 tekniske katalogvarianter.
