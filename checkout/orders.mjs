@@ -2,6 +2,23 @@ import { createHash } from 'node:crypto';
 import { priceOrder, bankTransferNotice } from './order-pricing.mjs';
 
 const fields = ['company', 'contact', 'email', 'phone', 'address', 'postal', 'city', 'country'];
+const deliveryFields = ['company', 'contact', 'phone', 'address', 'postal', 'city', 'country'];
+const requiredDeliveryFields = new Set(['company', 'address', 'postal', 'city', 'country']);
+
+export function validateDeliveryAddress(value) {
+  if (value == null) return null;
+  if (typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid delivery address');
+  const address = {};
+  for (const field of deliveryFields) {
+    const source = value[field] ?? '';
+    if (typeof source !== 'string' || source.length > 200 ||
+        (requiredDeliveryFields.has(field) && !source.trim())) {
+      throw new Error('Invalid delivery address: ' + field);
+    }
+    address[field] = source.trim();
+  }
+  return address;
+}
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const sessionToken = /^[a-f0-9]{64}$/;
 
@@ -48,7 +65,9 @@ export function createCheckout({ products, query, account, sendConfirmation, vat
   return {
     async quote(input) {
       const customer = await getCustomer(input.token);
-      return withVat(priceOrder(input.items, products, input.currency, Number(customer?.discount_percent ?? 0)), input.country ?? customer?.country, customer?.registration_no ?? customer?.cvr ?? input.cvr, vatLookup);
+      const shippingAddress = validateDeliveryAddress(input.shippingAddress);
+      const destination = shippingAddress?.country ?? input.country ?? customer?.country;
+      return withVat(priceOrder(input.items, products, input.currency, Number(customer?.discount_percent ?? 0)), destination, customer?.registration_no ?? customer?.cvr ?? input.cvr, vatLookup);
     },
 
     async placeOrder(input) {
@@ -65,18 +84,19 @@ export function createCheckout({ products, query, account, sendConfirmation, vat
         customer[field] = source.trim();
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)) throw new Error('Invalid email');
+      const shippingAddress = validateDeliveryAddress(input.shippingAddress);
       const language = input.language === 'da' ? 'da' : 'en';
       const id = input.id.toLowerCase();
       const fingerprint = createHash('sha256').update(JSON.stringify({
-        items: input.items, currency: input.currency, customer, language, accountId: accountCustomer?.id ?? null
+        items: input.items, currency: input.currency, customer, shippingAddress, language, accountId: accountCustomer?.id ?? null
       })).digest('hex');
       const existing = await query('SELECT payload, fingerprint, sent_at FROM agritracks_orders WHERE id = $1', [id]);
       let record = existing.rows[0];
       if (!record) {
-        const pricing = await withVat(priceOrder(input.items, products, input.currency, Number(accountCustomer?.discount_percent ?? 0)), customer.country, customer.cvr, vatLookup);
+        const pricing = await withVat(priceOrder(input.items, products, input.currency, Number(accountCustomer?.discount_percent ?? 0)), shippingAddress?.country ?? customer.country, customer.cvr, vatLookup);
         if (pricing.totalIncludingVat === null) throw new Error('VAT must be confirmed for this delivery country');
         if (input.expectedTotalIncludingVat !== pricing.totalIncludingVat) throw new Error('Order total has changed');
-        const order = { id, customer, accountId: accountCustomer?.id ?? null, language, pricing, status: 'awaiting_invoice' };
+        const order = { id, customer, shippingAddress, accountId: accountCustomer?.id ?? null, language, pricing, status: 'awaiting_invoice' };
         const insert = await query(
           'INSERT INTO agritracks_orders (id, fingerprint, payload) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING payload, fingerprint, sent_at',
           [id, fingerprint, JSON.stringify(order)]
