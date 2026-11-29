@@ -206,18 +206,16 @@ test('versioned catalog preserves supplier IDs and opens as a self-contained pre
     assert.deepEqual(await page.locator('#grimme-machine-reference').evaluate(el => JSON.parse(el.textContent)), grimme);
     const grimmeModels = await page.locator('#model option').evaluateAll(options => options.map(option => option.value).filter(Boolean));
     assert.deepEqual(grimmeModels.sort(), grimme.models.map(row => row.model).sort());
-    assert.equal(await cards(page).count(), 3);
+    const listedCodes = () => page.evaluate(() =>
+      [...document.querySelectorAll('#products article h3')].map(heading =>
+        heading.textContent.match(/(?:\d{6}|\d{2}F\d{4})/)?.[0]).sort());
+    assert.deepEqual(await listedCodes(), ['25F6800', '30F6800', '35F6800', '616190', '616220', '618980']);
+    for (const machine of grimme.models) {
+      await page.locator('#model').selectOption(machine.model);
+      assert.deepEqual(await listedCodes(), [...machine.belt_codes].sort(), machine.model);
+    }
     await page.locator('#model').selectOption('VARITRON 470 Terra Trac');
-    assert.equal(await cards(page).count(), 1);
-    assert.match(await cards(page).first().innerText(), /616220/);
-    assert.match(await page.locator('#machine-reference').innerText(), /890 mm \(35″\).*264″.*2990 mm.*44 led.*mulige match/);
-    await page.locator('#model').selectOption('TECTRON 415');
-    assert.equal(await cards(page).count(), 1);
-    assert.match(await cards(page).first().innerText(), /616220/);
-    assert.match(await page.locator('#machine-reference').innerText(), /762 mm \(30″\)/);
-    await page.locator('#model').selectOption('VARITRON 220 Terra Trac');
-    assert.equal(await cards(page).count(), 1);
-    assert.match(await cards(page).first().innerText(), /616190/);
+    assert.match(await page.locator('#machine-reference').innerText(), /890 mm \(35″\).*264″.*2990 mm.*44 led.*AgriTracks/);
     await page.locator('#brand').selectOption('John Deere');
     await page.locator('#model').selectOption('S7 700');
     assert.match(await cards(page).allTextContents().then(text => text.join(' ')), /25P6710/);

@@ -1,7 +1,7 @@
 {
   "brand": "Grimme",
   "dimension_source": "customer_provided",
-  "fitment_status": "unverified",
+  "fitment_status": "customer_provided",
   "model_sources": [
     "https://products.grimme.com/da/o/kartoffeltechnik/selbstfahrende-erntetechnik-kartoffel",
     "https://www.tonly-rubber.com/rubber-tracks/agricultural-rubber-tracks/grimme-agricultural-rubber-tracks.html"
@@ -15,7 +15,13 @@
       ],
       "reported_belt_count": 1,
       "reported_position": "rear_left",
-      "reported_track_unit_length_mm": 2970
+      "reported_track_unit_length_mm": 2970,
+      "belt_codes": [
+        "618980",
+        "35F6800",
+        "25F6800",
+        "616190"
+      ]
     },
     {
       "model": "VARITRON 220 Terra Trac",
@@ -25,7 +31,12 @@
       ],
       "reported_belt_count": 1,
       "reported_position": "rear_left",
-      "reported_track_unit_length_mm": 2970
+      "reported_track_unit_length_mm": 2970,
+      "belt_codes": [
+        "25F6800",
+        "616190",
+        "30F6800"
+      ]
     },
     {
       "model": "VARITRON 270 Terra Trac",
@@ -36,7 +47,14 @@
       ],
       "reported_belt_count": 1,
       "reported_position": "rear_left",
-      "reported_track_unit_length_mm": 2970
+      "reported_track_unit_length_mm": 2970,
+      "belt_codes": [
+        "25F6800",
+        "616190",
+        "30F6800",
+        "35F6800",
+        "618980"
+      ]
     },
     {
       "model": "VARITRON 470 Terra Trac",
@@ -52,7 +70,12 @@
         "pitch_mm": 152.4,
         "links": 44,
         "circumference_mm": 6705
-      }
+      },
+      "belt_codes": [
+        "30F6800",
+        "35F6800",
+        "618980"
+      ]
     },
     {
       "model": "TECTRON 410",
@@ -67,7 +90,12 @@
         "pitch_mm": 152.4,
         "links": 44,
         "circumference_mm": 6705
-      }
+      },
+      "belt_codes": [
+        "616220",
+        "35F6800",
+        "618980"
+      ]
     },
     {
       "model": "TECTRON 415",
@@ -82,7 +110,12 @@
         "pitch_mm": 152.4,
         "links": 44,
         "circumference_mm": 6705
-      }
+      },
+      "belt_codes": [
+        "616220",
+        "618980",
+        "35F6800"
+      ]
     },
     {
       "model": "MAXTRON 620",
@@ -97,24 +130,13 @@
         "pitch_mm": 152.4,
         "links": 44,
         "circumference_mm": 6705
-      }
+      },
+      "belt_codes": [
+        "616220",
+        "618980",
+        "35F6800"
+      ]
     }
   ],
-  "reported_belt_circumference_in": 264,
-  "catalog_candidates": [
-    {
-      "manufacturer": "Trackman",
-      "belt_code": "616190",
-      "width_mm": 635,
-      "width_in": 25,
-      "grimme_reference": "B79.00021"
-    },
-    {
-      "manufacturer": "Trackman",
-      "belt_code": "616220",
-      "width_mm": 890,
-      "width_in": 35,
-      "grimme_reference": "B79.00362"
-    }
-  ]
+  "reported_belt_circumference_in": 264
 }
