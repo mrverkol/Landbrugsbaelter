@@ -240,3 +240,52 @@ test('release storefront preserves the versioned catalogue and model lookups', (
   assert.equal(cheapest, Math.min(...published.filter(row => row.manufacturer_number === '9400268').map(row => row.price_eur)));
   assert.equal(await page.locator('.front-banner img:visible').evaluate(img => img.complete && img.naturalWidth > 0), true);
 }, '/'));
+
+
+test('checkout accepts an alternative delivery address on review without a real order', () => withPage(async page => {
+  const requests = [];
+  await page.route('https://agritracks-checkout.onrender.com/api/**', async route => {
+    const url = new URL(route.request().url());
+    const input = JSON.parse(route.request().postData() || '{}');
+    requests.push({ path: url.pathname, input });
+    if (url.pathname === '/api/quote') return route.fulfill({ json: {
+      currency: 'EUR', lines: [{ number: 'ABC-100', quantity: 1, unitCents: 10000, lineCents: 10000 }],
+      subtotal: 10000, shipping: 30000, vat: 10000, totalIncludingVat: 50000
+    } });
+    if (url.pathname === '/api/orders') return route.fulfill({ json: {
+      id: input.id, confirmationSent: true, paymentNotice: 'Payment by bank transfer'
+    } });
+    return route.fulfill({ status: 404, json: { error: 'Unexpected test route' } });
+  });
+  await page.locator('#language').selectOption('en');
+  await cards(page).filter({ hasText: 'ABC-100' }).locator('h3').click();
+  await page.locator('#product-view').getByRole('button', { name: 'Add to inquiry basket' }).click();
+  await page.locator('#basket-toggle').click();
+  await page.locator('#basket').getByRole('button', { name: 'Proceed to checkout' }).click();
+  const form = page.locator('dialog form').first();
+  const values = {
+    company: 'Example Billing Ltd', cvr: 'DK33150970', contact: 'Example Contact',
+    email: 'billing@example.com', phone: '12345678', address: 'Billing Road 1',
+    postal: '1000', city: 'Copenhagen', country: 'DK'
+  };
+  for (const [key, value] of Object.entries(values)) await form.locator('input[name="' + key + '"]').fill(value);
+  await form.getByRole('button', { name: 'Review order' }).click();
+  await page.getByRole('button', { name: 'Add another delivery address' }).click();
+  assert.equal(await page.locator('dialog input[type=checkbox]').isChecked(), true);
+  const shipping = {
+    company: 'Different Delivery Ltd', contact: 'Receiver', phone: '87654321',
+    address: 'Delivery Road 2', postal: '8000', city: 'Aarhus', country: 'DK'
+  };
+  for (const [key, value] of Object.entries(shipping)) {
+    await page.locator('dialog input[name="shipping' + key + '"]').fill(value);
+  }
+  await page.locator('dialog form').first().getByRole('button', { name: 'Review order' }).click();
+  const review = page.locator('dialog');
+  assert.match(await review.innerText(), /Billing address/);
+  assert.match(await review.innerText(), /Delivery address/);
+  assert.match(await review.innerText(), /Delivery Road 2/);
+  await review.getByRole('button', { name: 'Place order' }).click();
+  assert.deepEqual(requests.filter(request => request.path === '/api/quote').at(-1).input.shippingAddress, shipping);
+  assert.deepEqual(requests.find(request => request.path === '/api/orders').input.shippingAddress, shipping);
+  assert.deepEqual(requests.find(request => request.path === '/api/orders').input.customer, values);
+}));
