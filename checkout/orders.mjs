@@ -5,14 +5,38 @@ const fields = ['company', 'contact', 'email', 'phone', 'address', 'postal', 'ci
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const sessionToken = /^[a-f0-9]{64}$/;
 
-function withVat(pricing, country) {
+const eu = new Set('AT BE BG HR CY CZ EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'.split(' '));
+
+async function withVat(pricing, country, registration, lookup) {
   const code = String(country ?? '').trim().toUpperCase();
   const domestic = ['DK', 'DNK', 'DANMARK', 'DENMARK'].includes(code);
-  const vat = domestic ? Math.round(pricing.totalExcludingVat / 4) : null;
-  return { ...pricing, vat, totalIncludingVat: vat === null ? null : pricing.totalExcludingVat + vat };
+  let vat = domestic ? Math.round(pricing.totalExcludingVat / 4) : null;
+  let vatVerification = null;
+  const prefix = code === 'GR' ? 'EL' : code;
+  const number = String(registration ?? '').toUpperCase().replace(/[ .-]/g, '');
+  if (eu.has(code) && number.startsWith(prefix) && /^[A-Z0-9]{2,14}$/.test(number.slice(2))) {
+    try {
+      const response = await lookup('https://ec.europa.eu/taxation_customs/vies/rest-api/check-vat-number', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          countryCode: prefix, vatNumber: number.slice(2),
+          requesterMemberStateCode: 'DK', requesterNumber: '33150970'
+        }),
+        signal: AbortSignal.timeout(8000)
+      });
+      const result = response.ok ? await response.json() : null;
+      if (result?.valid === true) {
+        vat = 0;
+        vatVerification = { number, checkedAt: new Date().toISOString(), reference: result.requestIdentifier ?? null };
+      }
+    } catch {
+      // A failed lookup leaves the order for manual review.
+    }
+  }
+  return { ...pricing, vat, vatVerification, totalIncludingVat: vat === null ? null : pricing.totalExcludingVat + vat };
 }
 
-export function createCheckout({ products, query, account, sendConfirmation }) {
+export function createCheckout({ products, query, account, sendConfirmation, vatLookup = fetch }) {
   async function getCustomer(token) {
     if (!token) return null;
     if (typeof token !== 'string' || !sessionToken.test(token)) throw new Error('Invalid account session');
@@ -24,7 +48,7 @@ export function createCheckout({ products, query, account, sendConfirmation }) {
   return {
     async quote(input) {
       const customer = await getCustomer(input.token);
-      return withVat(priceOrder(input.items, products, input.currency, Number(customer?.discount_percent ?? 0)), input.country ?? customer?.country);
+      return withVat(priceOrder(input.items, products, input.currency, Number(customer?.discount_percent ?? 0)), input.country ?? customer?.country, customer?.registration_no ?? customer?.cvr ?? input.cvr, vatLookup);
     },
 
     async placeOrder(input) {
@@ -49,7 +73,7 @@ export function createCheckout({ products, query, account, sendConfirmation }) {
       const existing = await query('SELECT payload, fingerprint, sent_at FROM agritracks_orders WHERE id = $1', [id]);
       let record = existing.rows[0];
       if (!record) {
-        const pricing = withVat(priceOrder(input.items, products, input.currency, Number(accountCustomer?.discount_percent ?? 0)), customer.country);
+        const pricing = await withVat(priceOrder(input.items, products, input.currency, Number(accountCustomer?.discount_percent ?? 0)), customer.country, customer.cvr, vatLookup);
         if (pricing.totalIncludingVat === null) throw new Error('VAT must be confirmed for this delivery country');
         if (input.expectedTotalIncludingVat !== pricing.totalIncludingVat) throw new Error('Order total has changed');
         const order = { id, customer, accountId: accountCustomer?.id ?? null, language, pricing, status: 'awaiting_invoice' };
