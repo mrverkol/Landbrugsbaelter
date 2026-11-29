@@ -57,6 +57,7 @@
     {
       "model": "TECTRON 410",
       "reported_widths_mm": [
+        762,
         890,
         915
       ],
@@ -71,6 +72,7 @@
     {
       "model": "TECTRON 415",
       "reported_widths_mm": [
+        762,
         890,
         915
       ],
@@ -85,6 +87,7 @@
     {
       "model": "MAXTRON 620",
       "reported_widths_mm": [
+        762,
         890,
         915
       ],
@@ -95,6 +98,23 @@
         "links": 44,
         "circumference_mm": 6705
       }
+    }
+  ],
+  "reported_belt_circumference_in": 264,
+  "catalog_candidates": [
+    {
+      "manufacturer": "Trackman",
+      "belt_code": "616190",
+      "width_mm": 635,
+      "width_in": 25,
+      "grimme_reference": "B79.00021"
+    },
+    {
+      "manufacturer": "Trackman",
+      "belt_code": "616220",
+      "width_mm": 890,
+      "width_in": 35,
+      "grimme_reference": "B79.00362"
     }
   ]
 }
