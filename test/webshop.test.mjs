@@ -200,6 +200,18 @@ test('versioned catalog preserves supplier IDs and opens as a self-contained pre
     assert.equal(await page.locator('#machine-reference').isVisible(), false);
     await page.locator('#model').selectOption('LEXION 5500-5300');
     assert.ok(await cards(page).count() > 0);
+    const xerion = JSON.parse(await readFile(join(root, 'data/claas-xerion-reference.json'), 'utf8'));
+    assert.deepEqual(await page.locator('#claas-xerion-reference').evaluate(el => JSON.parse(el.textContent)), xerion);
+    const claasModels = await page.locator('#model option').evaluateAll(options => options.map(option => option.value));
+    assert.ok(!claasModels.some(model => /^(TERRATRAC|XERION|Traktor \/ XERION)$/i.test(model)));
+    assert.ok(claasModels.includes('LEXION 480 TERRA-TRAC'));
+    for (const machine of xerion.models) {
+      await page.locator('#model').selectOption(machine.model);
+      const codes = await page.locator('#products article h3').evaluateAll(
+        headings => headings.map(heading => heading.textContent.match(/\d+(?:\.\d+)?[FP]\d{4}/)?.[0]).sort()
+      );
+      assert.deepEqual(codes, [...machine.belt_codes].sort(), machine.model);
+    }
     await page.locator('#brand').selectOption('Grimme');
     await page.locator('#language').selectOption('da');
     const grimme = JSON.parse(await readFile(join(root, 'data/grimme-machine-reference.json'), 'utf8'));

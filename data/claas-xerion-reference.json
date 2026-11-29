@@ -1,0 +1,42 @@
+{
+  "brand": "Claas",
+  "fitment_source": "customer_provided",
+  "models": [
+    {
+      "model": "Xerion 5000 TRAC TS",
+      "belt_codes": [
+        "30P6710"
+      ]
+    },
+    {
+      "model": "Xerion 4500 TRAC TS",
+      "belt_codes": [
+        "30P6710"
+      ]
+    },
+    {
+      "model": "Xerion 4200 TRAC TS",
+      "belt_codes": [
+        "30P6710"
+      ]
+    },
+    {
+      "model": "Xerion 12.650 TERRATRAC",
+      "belt_codes": [
+        "25F6800",
+        "27.5F6800",
+        "30F6800",
+        "35F6800"
+      ]
+    },
+    {
+      "model": "Xerion 12.590 TERRATRAC",
+      "belt_codes": [
+        "25F6800",
+        "27.5F6800",
+        "30F6800",
+        "35F6800"
+      ]
+    }
+  ]
+}

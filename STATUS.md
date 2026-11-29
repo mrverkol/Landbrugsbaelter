@@ -47,3 +47,7 @@ Maskinvalg omfatter VARITRON 200, 220, 270 og 470 Terra Trac, TECTRON 410 og 415
 Brugerafklaringen angiver 264″ omkreds for alle syv Grimme-modeller, 35″ nominel bredde for 890 mm og 30″ som en oplyst bredde for TECTRON og MAXTRON. Modelopslag viser mulige katalogmatch for Trackman 616190 og 616220, hvis den oplyste bredde og omkreds passer. 900 mm behandles som en nærtliggende bredde ved opslag efter 890 mm; før bestilling skal den konkrete bredde og undervogn bekræftes. Koderne er understøttet af TAGEX's Grimme-referencer, men konkret modelkompatibilitet er ubekræftet. Eksisterende 30″-bælter til Case IH, New Holland og John Deere bruges ikke som match på mål alene.
 
 Den komplette Grimme-tabel fra AgriTracks erstatter de foreløbige målbaserede opslag. Tabellen indeholder 24 modeltilknytninger fordelt på syv modeller og seks eksisterende bæltekoder. Tabellen er en særskilt kilde fra TAGEX og Trackman. De tidligere oplyste maskinmål og de særskilte katalogmål bevares, også hvor de afviger.
+
+### Claas Xerion
+
+De generiske Claas-modelvalg TERRATRAC og Traktor / XERION er erstattet af fem konkrete Xerion-modeller fra AgriTracks med 11 modeltilknytninger. TAGEX-opslag som LEXION 480 TERRA-TRAC og katalogets oprindelige teknikdata bevares. [Modeltilknytninger](data/claas-xerion-reference.json)
