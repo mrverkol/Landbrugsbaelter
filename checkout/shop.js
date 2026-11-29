@@ -7,7 +7,9 @@
   const basketPanel = document.getElementById('basket');
   const language = () => document.documentElement.lang === 'da' ? 'da' : 'en';
   const words = (da, en) => language() === 'da' ? da : en;
+  const sessionKey = 'agritracks-account-session';
   let token = '';
+  try { token = sessionStorage.getItem(sessionKey) || ''; } catch {}
   let account = null;
   let orderReference;
   let orderSignature;
@@ -90,6 +92,8 @@
         await post('/api/account/logout', { token });
         token = '';
         account = null;
+        try { sessionStorage.removeItem(sessionKey); } catch {}
+        updateHeaderLanguage();
         dialog.close();
       });
       return;
@@ -103,6 +107,8 @@
       if (!session.customer) throw new Error('Account not found');
       token = result.token;
       account = { ...session.customer, cvr: session.customer.registration_no ?? session.customer.cvr ?? '' };
+      try { sessionStorage.setItem(sessionKey, token); } catch {}
+      updateHeaderLanguage();
       login();
     });
   }
@@ -255,11 +261,28 @@
     const logo = language() === 'da' ? danishLogo : englishLogo;
     if (brandLogo.getAttribute('src') !== logo.src) brandLogo.src = logo.src;
     brandLogo.alt = logo.alt;
-    accountButton.textContent = words('Kontokunde-login', 'Account login');
+    accountButton.textContent = account
+      ? words('Kontokunde: ', 'Account: ') + account.company
+      : words('Kontokunde-login', 'Account login');
     applicationButton.textContent = words('Ansøg om kontokundeordning', 'Apply for a trade account');
   }
   new MutationObserver(updateHeaderLanguage).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   updateHeaderLanguage();
+  if (token) {
+    const savedToken = token;
+    post('/api/account/session', { token: savedToken }).then(session => {
+      if (token !== savedToken) return;
+      if (!session.customer) throw new Error('Account session expired');
+      account = { ...session.customer, cvr: session.customer.registration_no ?? session.customer.cvr ?? '' };
+      updateHeaderLanguage();
+    }).catch(() => {
+      if (token !== savedToken) return;
+      token = '';
+      account = null;
+      try { sessionStorage.removeItem(sessionKey); } catch {}
+      updateHeaderLanguage();
+    });
+  }
   new MutationObserver(updateBasket).observe(basketPanel, { childList: true });
   updateBasket();
 })();
