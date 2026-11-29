@@ -34,6 +34,8 @@ const fixture = [track, alternate, long, onRequest];
 const contentTypes = {
   '/index.html': 'text/html; charset=utf-8',
   '/checkout/shop.js': 'text/javascript; charset=utf-8',
+  '/logo.png': 'image/png',
+  '/seo-assets/catalog.css': 'text/css',
   '/forside-da.png': 'image/png',
   '/forside-en.png': 'image/png'
 };
@@ -46,7 +48,17 @@ before(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify(fixture));
     }
-    const path = url.pathname === '/' ? '/index.html' : url.pathname;
+    const path = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
+    if (/^\/(da|en)\/[a-z0-9/-]*index\.html$/.test(path)) {
+      try {
+        const contents = await readFile(join(root, path));
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        return res.end(contents);
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+        return res.writeHead(404).end();
+      }
+    }
     if (!(path in contentTypes)) return res.writeHead(404).end();
     res.writeHead(200, { 'Content-Type': contentTypes[path] });
     const contents = await readFile(join(root, path));
@@ -302,9 +314,48 @@ test('browser Back returns from the product card to search results without a 404
   await page.locator('#product-view').waitFor({state:'hidden'});
   assert.equal(page.url(),initialUrl);
   assert.ok(await cards(page).count() > 0);
+  await page.goForward({waitUntil:'domcontentloaded'});
+  await page.locator('#product-view').waitFor({state:'visible'});
+  await page.goBack({waitUntil:'domcontentloaded'});
+  await page.locator('#product-view').waitFor({state:'hidden'});
   await cards(page).first().locator('h3').click();
   await page.locator('#product-view').waitFor({state:'visible'});
   await page.locator('#product-view button').first().click();
   await page.locator('#product-view').waitFor({state:'hidden'});
   assert.ok(await cards(page).count() > 0);
 }));
+
+test('static bilingual product URL leads to the correct orderable storefront item', async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 780 } });
+  await page.route('https://**/*', route => route.abort());
+  try {
+    const model = '/da/maskine/john-deere/8345rt/';
+    assert.equal((await page.goto(baseUrl + model)).status(), 200);
+    const product = page.locator('main a[href^="/da/produkt/"]').first();
+    await product.click();
+    assert.ok(page.url().includes('/da/produkt/'));
+    assert.equal(await page.locator('html').getAttribute('lang'), 'da');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
+    const sku = await page.locator('dt').filter({hasText:'Katalog-ID'}).evaluate(el => el.nextElementSibling.textContent);
+
+    await page.getByRole('link', { name: 'English', exact: true }).click();
+    assert.ok(page.url().includes('/en/produkt/'));
+    assert.equal((await page.reload()).status(), 200);
+    await page.getByRole('link', { name: 'Open product in the shop' }).click();
+    const view = page.locator('#product-view');
+    await view.waitFor({state:'visible'});
+    assert.equal(new URL(page.url()).searchParams.get('product'), sku);
+    assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+    const name = await view.locator('h3').textContent();
+    await page.reload();
+    await view.waitFor({state:'visible'});
+    assert.equal(await view.locator('h3').textContent(), name);
+    await view.getByRole('button', { name: 'Add to inquiry basket' }).click();
+    assert.match(await page.locator('#basket-toggle').textContent(), /1/);
+    await page.goBack();
+    assert.ok(page.url().includes('/en/produkt/'));
+    assert.equal((await page.goto(baseUrl + '/en/produkt/missing/')).status(), 404);
+  } finally {
+    await page.close();
+  }
+});
