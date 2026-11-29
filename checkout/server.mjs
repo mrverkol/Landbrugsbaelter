@@ -44,7 +44,7 @@ async function sendConfirmation(order, key) {
   const totals = [
     [da ? 'Varer ekskl. moms' : 'Items excluding VAT', order.pricing.subtotal],
     [da ? 'Fragt ekskl. moms' : 'Shipping excluding VAT', order.pricing.shipping],
-    [da ? 'Moms (25 %)' : 'VAT (25%)', order.pricing.vat],
+    [da ? 'Moms' : 'VAT', order.pricing.vat],
     [da ? 'I alt inkl. moms' : 'Total including VAT', order.pricing.totalIncludingVat]
   ].filter(([, cents]) => Number.isInteger(cents));
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
