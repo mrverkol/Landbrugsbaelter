@@ -317,41 +317,11 @@ function agriTracksApplications(product) {
       .map(machine => ({ brand: reference.brand, model: machine.model })));
 }
 
-function showGrimmeReference(note, model) {
-  const {reported_widths_mm: widths, reported_track_unit_length_mm: systemLength,
-    reported_890_mm_belt: belt} = model;
-  const isEnglish = lang === "en";
-  const details = [isEnglish ? "Supplied measurements" : "Oplyste mål"];
-  const nominalWidths = {635: 25, 762: 30, 890: 35};
-  const widthLabels = widths.map(width => width + " mm" + (nominalWidths[width] ? " (" + nominalWidths[width] + "″)" : ""));
-  details.push((isEnglish ? "track widths " : "bæltebredder ") + widthLabels.join(" / "));
-  details.push((isEnglish ? "belt circumference " : "bælteomkreds ") + grimmeReference.reported_belt_circumference_in + "″");
-  if (systemLength) {
-    details.push((isEnglish ? "track unit length " : "bælteenhedens længde ") + systemLength + " mm");
-  }
-  if (belt) {
-    const format = new Intl.NumberFormat(isEnglish ? "en" : "da", {useGrouping: false});
-    details.push("890 × " + format.format(belt.pitch_mm) + " mm × " + belt.links
-      + (isEnglish ? " links" : " led") + " (" + belt.circumference_mm + " mm "
-      + (isEnglish ? "circumference" : "omkreds") + ")");
-  }
-  note.textContent = model.model + " · " + details.join(". ") + ". " + (isEnglish
-    ? "The belts shown follow AgriTracks’ supplied model list. Catalogue dimensions are listed on each belt."
-    : "Bælterne nedenfor følger AgriTracks’ oplyste modelliste. Katalogmålene fremgår af hvert bælte.");
-}
-
 function showMachineReference() {
   const note = $("machine-reference");
   const model = $("model").value;
   const series = kroneReference.series.find(entry => entry.models.includes(model));
-  const brand = $("brand").value;
-  const grimmeModel = grimmeReference.models.find(entry => entry.model === model);
-  note.hidden = $("search-machine").hidden || (brand !== kroneReference.brand &&
-    (!grimmeModel || (brand && brand !== grimmeReference.brand)));
-  if (!note.hidden && grimmeModel) {
-    showGrimmeReference(note, grimmeModel);
-    return;
-  }
+  note.hidden = $("search-machine").hidden || $("brand").value !== kroneReference.brand;
   if (note.hidden) return;
 
   const ref = kroneReference;

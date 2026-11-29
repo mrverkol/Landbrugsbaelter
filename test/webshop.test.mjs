@@ -226,8 +226,7 @@ test('versioned catalog preserves supplier IDs and opens as a self-contained pre
       await page.locator('#model').selectOption(machine.model);
       assert.deepEqual(await listedCodes(), [...machine.belt_codes].sort(), machine.model);
     }
-    await page.locator('#model').selectOption('VARITRON 470 Terra Trac');
-    assert.match(await page.locator('#machine-reference').innerText(), /890 mm \(35″\).*264″.*2990 mm.*44 led.*AgriTracks/);
+    assert.equal(await page.locator('#machine-reference').isVisible(), false);
     await page.locator('#brand').selectOption('John Deere');
     await page.locator('#model').selectOption('S7 700');
     assert.match(await cards(page).allTextContents().then(text => text.join(' ')), /25P6710/);
