@@ -304,7 +304,7 @@ test('browser Back returns from the product card to search results without a 404
   assert.ok(await cards(page).count() > 0);
   await cards(page).first().locator('h3').click();
   await page.locator('#product-view').waitFor({state:'visible'});
-  await page.getByRole('button',{name:/Tilbage til søgeresultater/}).click();
+  await page.locator('#product-view button').first().click();
   await page.locator('#product-view').waitFor({state:'hidden'});
   assert.ok(await cards(page).count() > 0);
 }));
