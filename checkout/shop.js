@@ -105,16 +105,26 @@
       account = { ...session.customer, cvr: session.customer.registration_no ?? session.customer.cvr ?? '' };
       login();
     });
-    const apply = add('button', words('Ansøg om konto', 'Apply for an account'));
-    apply.onclick = () => {
+  }
+
+  function application() {
       reset(words('Ansøg om konto', 'Apply for an account'));
       const form = add('form', '');
-      for (const [key, da, en] of labels) field(form, key, words(da, en));
+      for (const [key, da, en] of labels.filter(([key]) => key !== 'country')) {
+        const control = field(form, key, key === 'cvr' ? words('Dansk CVR-nummer', 'Danish company registration number') : words(da, en));
+        if (key === 'cvr') { control.pattern = '[0-9]{8}'; control.inputMode = 'numeric'; }
+      }
+      const type = document.createElement('select');
+      type.name = 'businessType';
+      type.required = true;
+      type.add(new Option(words('Vælg virksomhedstype', 'Select business type'), ''));
+      type.add(new Option(words('Værksted', 'Workshop'), 'værksted'));
+      type.add(new Option(words('Forhandler', 'Dealer'), 'forhandler'));
+      add('label', words('Virksomhedstype', 'Business type'), form).append(type);
       send(form, words('Send ansøgning', 'Submit application'), async (input, status) => {
         await post('/api/account/application', input);
         status.textContent = words('Din ansøgning er modtaget.', 'Your application has been received.');
       });
-    };
   }
 
   async function checkout() {
@@ -193,7 +203,10 @@
   style.textContent = `
     .ag-checkout {border:0;border-radius:14px;padding:24px;width:100%;color:#102452;box-shadow:0 18px 65px #071c4933}
     .ag-checkout::backdrop{background:#071c4966}
-    .ag-checkout input{margin-bottom:10px}
+    .ag-checkout input,.ag-checkout select{margin-bottom:10px}
+    .ag-header-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
+    header .ag-header-actions #basket-toggle{position:static;float:none}
+    @media(max-width:650px){.ag-header-actions{width:100%;justify-content:flex-start}}
     .ag-checkout form button{margin-top:12px}
     .ag-checkout table{width:100%;border-collapse:collapse}
     .ag-checkout th,.ag-checkout td{padding:8px;border-bottom:1px solid #dce3ee;text-align:left}
@@ -226,8 +239,20 @@
     button.onclick = checkout;
   }
 
-  const accountButton = add('button', words('Kontokunde', 'Account customer'), document.querySelector('header'));
+  const actions = add('div', '', document.querySelector('header'));
+  actions.className = 'ag-header-actions';
+  const accountButton = add('button', '', actions);
+  const applicationButton = add('button', '', actions);
   accountButton.onclick = login;
+  applicationButton.onclick = application;
+  actions.append(document.getElementById('basket-toggle'));
+
+  function updateHeaderLanguage() {
+    accountButton.textContent = words('Kontokunde-login', 'Account login');
+    applicationButton.textContent = words('Ansøg om kontokundeordning', 'Apply for a trade account');
+  }
+  new MutationObserver(updateHeaderLanguage).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  updateHeaderLanguage();
   new MutationObserver(updateBasket).observe(basketPanel, { childList: true });
   updateBasket();
 })();
