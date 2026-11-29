@@ -51,3 +51,11 @@ Den komplette Grimme-tabel fra AgriTracks erstatter de foreløbige målbaserede 
 ### Claas Xerion
 
 De generiske Claas-modelvalg TERRATRAC og Traktor / XERION er erstattet af fem konkrete Xerion-modeller fra AgriTracks med 11 modeltilknytninger. TAGEX-opslag som LEXION 480 TERRA-TRAC og katalogets oprindelige teknikdata bevares. [Modeltilknytninger](data/claas-xerion-reference.json)
+
+## Klar til gennemgang før publicering
+
+Udgivelseskandidaten bygger på seneste `main` (`08c2c6c`) og de samlede katalogrettelser i PR #4. Kontrollen af både `catalog.json` og webshoppens indlejrede katalog viste alle 177 oprindelige rækker med samme priser, produktbilleder og tekniske felter. Checkout-scriptet, Scandi Admin-konfigurationen, designet og logoaktiverne er bevaret.
+
+Fire Chromium-tests bestod på webshoppens faktiske indgang over HTTP. De dækker maskin- og nummersøgning, dimensionsvalg, produktvisning, DKK/EUR, dansk og engelsk logo og forside, kurv og adgang til checkout. Katalogkontrollen omfatter alle leverandør-ID'er og modelrettelser for Grimme, Claas Xerion og Krone. Testen af checkout stopper ved kurvens bestillingsknap og sender ingen ordrer.
+
+GitHub Pages udgiver fra `main`. Ejerens slutgodkendelse skal foreligge før sammenfletning af PR #4.
