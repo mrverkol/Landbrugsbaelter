@@ -290,3 +290,21 @@ test('checkout accepts an alternative delivery address on review without a real 
   assert.deepEqual(requests.find(request => request.path === '/api/orders').input.shippingAddress, shipping);
   assert.deepEqual(requests.find(request => request.path === '/api/orders').input.customer, values);
 }));
+
+
+test('browser Back returns from the product card to search results without a 404', () => withPage(async page => {
+  const initialUrl = page.url();
+  const card = cards(page).first();
+  await card.locator('h3').click();
+  await page.locator('#product-view').waitFor({state:'visible'});
+  assert.equal(page.url(),initialUrl);
+  await page.goBack({waitUntil:'domcontentloaded'});
+  await page.locator('#product-view').waitFor({state:'hidden'});
+  assert.equal(page.url(),initialUrl);
+  assert.ok(await cards(page).count() > 0);
+  await cards(page).first().locator('h3').click();
+  await page.locator('#product-view').waitFor({state:'visible'});
+  await page.getByRole('button',{name:/Tilbage til søgeresultater/}).click();
+  await page.locator('#product-view').waitFor({state:'hidden'});
+  assert.ok(await cards(page).count() > 0);
+}));
