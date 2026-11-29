@@ -2,6 +2,8 @@
 
 ## 2026-11-29
 
+- Udgivet den afprøvede kurv, bankoverførsel og kontokundeadgang via Scandi Admin på Agritracks. Katalogdata er afstemt mod den hidtidige offentlige version. Render rapporterede klar database og forbindelse til Scandi Admin før udgivelsen.
+
 - Indført særskilt SCANDI Trade Agritrack Specialist-logo på den engelske side og bevaret det eksisterende Bæltespecialisten-logo på dansk. Begge skifter med den eksisterende sprogindstilling. Nyt logo er optimeret til en lille WebP-fil, mens katalog, bannere og checkout er uændrede. Ændret i revision `db88908`.
 
 ## 2026-11-28
