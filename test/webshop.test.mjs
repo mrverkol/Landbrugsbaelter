@@ -201,8 +201,17 @@ test('versioned catalog preserves supplier IDs and opens as a self-contained pre
     await page.locator('#model').selectOption('LEXION 5500-5300');
     assert.ok(await cards(page).count() > 0);
     await page.locator('#brand').selectOption('Grimme');
-    assert.deepEqual(await page.locator('#model option').evaluateAll(options => options.map(option => option.value)), ['']);
+    await page.locator('#language').selectOption('da');
+    const grimme = JSON.parse(await readFile(join(root, 'data/grimme-machine-reference.json'), 'utf8'));
+    assert.deepEqual(await page.locator('#grimme-machine-reference').evaluate(el => JSON.parse(el.textContent)), grimme);
+    const grimmeModels = await page.locator('#model option').evaluateAll(options => options.map(option => option.value).filter(Boolean));
+    assert.deepEqual(grimmeModels.sort(), grimme.models.map(row => row.model).sort());
     assert.equal(await cards(page).count(), 3);
+    await page.locator('#model').selectOption('VARITRON 470 Terra Trac');
+    assert.equal(await cards(page).count(), 0);
+    assert.match(await page.locator('#machine-reference').innerText(), /2990 mm.*890 × 152,4 mm × 44 led.*6705 mm/);
+    await page.locator('#model').selectOption('TECTRON 415');
+    assert.match(await page.locator('#machine-reference').innerText(), /TECTRON 415.*Intet bekræftet/);
     await page.locator('#brand').selectOption('John Deere');
     await page.locator('#model').selectOption('S7 700');
     assert.match(await cards(page).allTextContents().then(text => text.join(' ')), /25P6710/);

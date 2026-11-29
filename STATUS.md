@@ -39,3 +39,7 @@ Endelige handelsvilkår, faktisk modtagelse af kundehenvendelser og samlet slutg
 ### Krone BiG X
 
 Ti modeller fra Krones officielle modeloversigt er registreret som maskinreference. De oplyste mål, inklusive bælteenhedens længde, gummibæltets omkreds og breddetilvalg, er særskilt mærket som brugeroplysninger. Krone kan vælges i maskinsøgningen. Ingen varetilknytning er oprettet, da der ikke er dokumenteret et erstatningsbælte til det konkrete undervognssystem. [Referenceoplysninger](data/krone-big-x-reference.json)
+
+### Grimme
+
+Maskinvalg omfatter VARITRON 200, 220, 270 og 470 Terra Trac, TECTRON 410 og 415 samt MAXTRON 620. De oplyste bredder, undervognsmål og bæltedata er registreret som brugeroplysninger. TAGEX dokumenterer fortsat tre salgsgrupper på mærkeniveau. Eksempelvis angiver de eksisterende tekniske katalogposter for 35F6800 6.800 mm, 200 mm deling og 34 led, mens den oplyste 890 mm variant har 152,4 mm deling og 44 led. Nærliggende længder og bredder er derfor alene et grundlag for at afklare et eventuelt match med et originalnummer. [Referenceoplysninger](data/grimme-machine-reference.json)

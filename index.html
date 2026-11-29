@@ -57,6 +57,108 @@ html[lang="da"] .front-banner-da{display:block}
   ]
 }
 </script>
+<script type="application/json" id="grimme-machine-reference">
+{
+  "brand": "Grimme",
+  "dimension_source": "customer_provided",
+  "fitment_status": "unverified",
+  "model_sources": [
+    "https://products.grimme.com/da/o/kartoffeltechnik/selbstfahrende-erntetechnik-kartoffel",
+    "https://www.tonly-rubber.com/rubber-tracks/agricultural-rubber-tracks/grimme-agricultural-rubber-tracks.html"
+  ],
+  "models": [
+    {
+      "model": "VARITRON 200 Terra Trac",
+      "reported_widths_mm": [
+        635,
+        900
+      ],
+      "reported_belt_count": 1,
+      "reported_position": "rear_left",
+      "reported_track_unit_length_mm": 2970
+    },
+    {
+      "model": "VARITRON 220 Terra Trac",
+      "reported_widths_mm": [
+        635,
+        800
+      ],
+      "reported_belt_count": 1,
+      "reported_position": "rear_left",
+      "reported_track_unit_length_mm": 2970
+    },
+    {
+      "model": "VARITRON 270 Terra Trac",
+      "reported_widths_mm": [
+        635,
+        800,
+        900
+      ],
+      "reported_belt_count": 1,
+      "reported_position": "rear_left",
+      "reported_track_unit_length_mm": 2970
+    },
+    {
+      "model": "VARITRON 470 Terra Trac",
+      "reported_widths_mm": [
+        762,
+        890,
+        915
+      ],
+      "reported_belt_count": 2,
+      "reported_position": "rear",
+      "reported_track_unit_length_mm": 2990,
+      "reported_890_mm_belt": {
+        "pitch_mm": 152.4,
+        "links": 44,
+        "circumference_mm": 6705
+      }
+    },
+    {
+      "model": "TECTRON 410",
+      "reported_widths_mm": [
+        890,
+        915
+      ],
+      "reported_belt_count": 2,
+      "reported_position": "front",
+      "reported_890_mm_belt": {
+        "pitch_mm": 152.4,
+        "links": 44,
+        "circumference_mm": 6705
+      }
+    },
+    {
+      "model": "TECTRON 415",
+      "reported_widths_mm": [
+        890,
+        915
+      ],
+      "reported_belt_count": 2,
+      "reported_position": "front",
+      "reported_890_mm_belt": {
+        "pitch_mm": 152.4,
+        "links": 44,
+        "circumference_mm": 6705
+      }
+    },
+    {
+      "model": "MAXTRON 620",
+      "reported_widths_mm": [
+        890,
+        915
+      ],
+      "reported_belt_count": 2,
+      "reported_position": "front",
+      "reported_890_mm_belt": {
+        "pitch_mm": 152.4,
+        "links": 44,
+        "circumference_mm": 6705
+      }
+    }
+  ]
+}
+</script>
 <script>
 const $=id=>document.getElementById(id);let manualLanguage=null;
 try{manualLanguage=localStorage.getItem('language')}catch{}
@@ -113,11 +215,40 @@ function machineApplications(product) {
 
 const kroneReference = JSON.parse($("krone-machine-reference").textContent);
 
+const grimmeReference = JSON.parse($("grimme-machine-reference").textContent);
+
+function showGrimmeReference(note, model) {
+  const {reported_widths_mm: widths, reported_track_unit_length_mm: systemLength,
+    reported_890_mm_belt: belt} = model;
+  const isEnglish = lang === "en";
+  const details = [isEnglish ? "Supplied measurements" : "Oplyste mål"];
+  details.push((isEnglish ? "track widths " : "bæltebredder ") + widths.join(" / ") + " mm");
+  if (systemLength) {
+    details.push((isEnglish ? "track unit length " : "bælteenhedens længde ") + systemLength + " mm");
+  }
+  if (belt) {
+    const format = new Intl.NumberFormat(isEnglish ? "en" : "da", {useGrouping: false});
+    details.push("890 × " + format.format(belt.pitch_mm) + " mm × " + belt.links
+      + (isEnglish ? " links" : " led") + " (" + belt.circumference_mm + " mm "
+      + (isEnglish ? "circumference" : "omkreds") + ")");
+  }
+  note.textContent = model.model + " · " + details.join(". ") + ". " + (isEnglish
+    ? "No confirmed replacement belt for this model. Check the original part number."
+    : "Intet bekræftet erstatningsbælte til denne model. Kontrollér originalnummeret.");
+}
+
 function showMachineReference() {
   const note = $("machine-reference");
   const model = $("model").value;
   const series = kroneReference.series.find(entry => entry.models.includes(model));
-  note.hidden = $("search-machine").hidden || $("brand").value !== kroneReference.brand;
+  const brand = $("brand").value;
+  const grimmeModel = grimmeReference.models.find(entry => entry.model === model);
+  note.hidden = $("search-machine").hidden || (brand !== kroneReference.brand &&
+    (!grimmeModel || (brand && brand !== grimmeReference.brand)));
+  if (!note.hidden && grimmeModel) {
+    showGrimmeReference(note, grimmeModel);
+    return;
+  }
   if (note.hidden) return;
 
   const ref = kroneReference;
@@ -142,6 +273,9 @@ function models() {
     .filter(Boolean);
   if (!brand || brand === kroneReference.brand) {
     names.push(...kroneReference.series.flatMap(series => series.models));
+  }
+  if (!brand || brand === grimmeReference.brand) {
+    names.push(...grimmeReference.models.map(entry => entry.model));
   }
   options("model", names);
 }function compare(){const box=$("comparison"),ps=rows.filter(p=>selected.has(p.tagex_id));box.hidden=!ps.length;box.replaceChildren();if(!ps.length)return;el("h2","Sammenligning – "+ps.length+" vareposter",box);const t=el("table","",box);for(const [label,fn] of [["Varenummer",p=>p.manufacturer_number],["Producent",p=>p.manufacturer],["Pris ekskl. moms",p=>money(p.price_eur)],...fields.map(([l,f])=>[l,p=>[...new Set(specsOf(p).map(f).filter(v=>v!=null&&Number.isFinite(v)))].join(" / ")||"Ikke oplyst"])]){const tr=el("tr","",t);el("th",label,tr);for(const p of ps)el("td",fn(p),tr)}el("p","Sammenligning er ikke en bekræftelse af maskinkompatibilitet.",box);const clear=el("button","Ryd sammenligning",box);clear.onclick=()=>{selected.clear();render()}}const norm=s=>String(s??'').toLowerCase().replace(/[^a-z0-9æøå]/g,'');const EUR_DKK=7.5;let currency='DKK';try{currency=localStorage.getItem('currency')==='EUR'?'EUR':'DKK'}catch{}$('currency').value=currency;const money=n=>Number.isFinite(n)&&n>0?new Intl.NumberFormat(lang==='en'?'en-GB':'da-DK',{style:'currency',currency}).format(n*(currency==='DKK'?EUR_DKK:1)):'Pris på forespørgsel';$('currency').onchange=()=>{currency=$('currency').value;try{localStorage.setItem('currency',currency)}catch{}render();renderBasket()};function el(tag,txt,parent){const e=document.createElement(tag);e.textContent=tr(txt);parent.append(e);return e}

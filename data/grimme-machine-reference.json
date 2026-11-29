@@ -1,0 +1,100 @@
+{
+  "brand": "Grimme",
+  "dimension_source": "customer_provided",
+  "fitment_status": "unverified",
+  "model_sources": [
+    "https://products.grimme.com/da/o/kartoffeltechnik/selbstfahrende-erntetechnik-kartoffel",
+    "https://www.tonly-rubber.com/rubber-tracks/agricultural-rubber-tracks/grimme-agricultural-rubber-tracks.html"
+  ],
+  "models": [
+    {
+      "model": "VARITRON 200 Terra Trac",
+      "reported_widths_mm": [
+        635,
+        900
+      ],
+      "reported_belt_count": 1,
+      "reported_position": "rear_left",
+      "reported_track_unit_length_mm": 2970
+    },
+    {
+      "model": "VARITRON 220 Terra Trac",
+      "reported_widths_mm": [
+        635,
+        800
+      ],
+      "reported_belt_count": 1,
+      "reported_position": "rear_left",
+      "reported_track_unit_length_mm": 2970
+    },
+    {
+      "model": "VARITRON 270 Terra Trac",
+      "reported_widths_mm": [
+        635,
+        800,
+        900
+      ],
+      "reported_belt_count": 1,
+      "reported_position": "rear_left",
+      "reported_track_unit_length_mm": 2970
+    },
+    {
+      "model": "VARITRON 470 Terra Trac",
+      "reported_widths_mm": [
+        762,
+        890,
+        915
+      ],
+      "reported_belt_count": 2,
+      "reported_position": "rear",
+      "reported_track_unit_length_mm": 2990,
+      "reported_890_mm_belt": {
+        "pitch_mm": 152.4,
+        "links": 44,
+        "circumference_mm": 6705
+      }
+    },
+    {
+      "model": "TECTRON 410",
+      "reported_widths_mm": [
+        890,
+        915
+      ],
+      "reported_belt_count": 2,
+      "reported_position": "front",
+      "reported_890_mm_belt": {
+        "pitch_mm": 152.4,
+        "links": 44,
+        "circumference_mm": 6705
+      }
+    },
+    {
+      "model": "TECTRON 415",
+      "reported_widths_mm": [
+        890,
+        915
+      ],
+      "reported_belt_count": 2,
+      "reported_position": "front",
+      "reported_890_mm_belt": {
+        "pitch_mm": 152.4,
+        "links": 44,
+        "circumference_mm": 6705
+      }
+    },
+    {
+      "model": "MAXTRON 620",
+      "reported_widths_mm": [
+        890,
+        915
+      ],
+      "reported_belt_count": 2,
+      "reported_position": "front",
+      "reported_890_mm_belt": {
+        "pitch_mm": 152.4,
+        "links": 44,
+        "circumference_mm": 6705
+      }
+    }
+  ]
+}
