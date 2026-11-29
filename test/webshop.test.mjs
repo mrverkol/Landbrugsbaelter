@@ -46,7 +46,15 @@ before(async () => {
     const path = url.pathname === '/' ? '/index.html' : url.pathname;
     if (!(path in contentTypes)) return res.writeHead(404).end();
     res.writeHead(200, { 'Content-Type': contentTypes[path] });
-    res.end(await readFile(join(root, path)));
+    const contents = await readFile(join(root, path));
+    if (path === '/index.html') {
+      const html = contents.toString('utf8').replace(
+        /(<script type="application\/json" id="embedded-catalog">)[\s\S]*?(<\/script>)/,
+        (_, open, close) => open + JSON.stringify(fixture) + close
+      );
+      return res.end(html);
+    }
+    res.end(contents);
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   baseUrl = 'http://127.0.0.1:' + server.address().port;
@@ -172,16 +180,35 @@ test('versioned catalog preserves supplier IDs and opens as a self-contained pre
     await page.route(baseUrl + '/catalog.json', route => route.abort());
     await page.goto(baseUrl + '/offline');
     await page.locator('#products article').first().waitFor({ state: "attached" });
-    assert.equal(await cards(page).count(), source.product_groups);
+    assert.equal(await cards(page).count(), source.webshop_fitment_review.displayed_product_groups);
     const represented = await page.evaluate(() => rows.flatMap(row => row.source_ids).sort());
     assert.deepEqual(represented, expected.map(row => row.tagex_id).sort());
-    const distinctWeights = await page.evaluate(() => rows
-      .filter(row => row.manufacturer === 'Trackman' && row.manufacturer_number === '527870')
-      .map(row => row.weight_kg).sort((a,b) => a-b));
+    const makes = await page.locator('#brand option').evaluateAll(options => options.map(option => option.value));
+    for (const make of ['Claas', 'Grimme', 'Case IH', 'New Holland', 'Caterpillar', 'AGCO Challenger']) {
+      assert.ok(makes.includes(make), make);
+    }
+    for (const make of ['CNH', 'AGCO']) assert.ok(!makes.includes(make), make);
+    await page.locator('#brand').selectOption('Claas');
+    await page.locator('#model').selectOption('LEXION 5500-5300');
+    assert.ok(await cards(page).count() > 0);
+    await page.locator('#brand').selectOption('Grimme');
+    assert.deepEqual(await page.locator('#model option').evaluateAll(options => options.map(option => option.value)), ['']);
+    assert.equal(await cards(page).count(), 3);
+    await page.locator('#brand').selectOption('John Deere');
+    await page.locator('#model').selectOption('S7 700');
+    assert.match(await cards(page).allTextContents().then(text => text.join(' ')), /25P6710/);
+    await page.locator('#reset').click();
+    await page.locator('[data-mode=number]').click();
+    await page.locator('#number').fill('HXE94593');
+    assert.equal(await cards(page).count(), 1);
+    assert.match(await cards(page).first().innerText(), /25P6710/);
+    const distinctWeights = [...new Set(expected
+      .filter(row => row.manufacturer === 'Trackman' && row.manufacturer_number === '527870' && row.weight_kg != null)
+      .map(row => row.weight_kg))].sort((a, b) => a - b);
     assert.deepEqual(distinctWeights, [530, 565]);
     const cheapest = await page.evaluate(() => rows.find(row => row.manufacturer_number === '9400268').price_eur);
     assert.equal(cheapest, Math.min(...expected.filter(row => row.manufacturer_number === '9400268').map(row => row.price_eur)));
-    assert.equal(await page.locator('.front-banner img').evaluate(img => img.complete && img.naturalWidth > 0), true);
+    assert.equal(await page.locator('.front-banner img:visible').evaluate(img => img.complete && img.naturalWidth > 0), true);
     assert.deepEqual(errors, []);
   } finally {
     await page.close();

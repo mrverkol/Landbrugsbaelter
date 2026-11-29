@@ -28,3 +28,10 @@ Alle 113 tekniske kilderækker bevares i versionsstyring. 175 af de 177 katalogr
 - Fire automatiske Chromium-tests dækker maskin- og nummersøgning, dobbelte enheder, produktdetaljer, billeder, sprog, valuta, e-mail og kurv. De kontrollerer også, at previewet kan indlæse det versionsstyrede katalog uden katalogkald, at alle 177 ID'er vises gennem 89 grupper, og at vægtafvigelser og laveste pris håndteres.
 
 Endelige handelsvilkår, faktisk modtagelse af kundehenvendelser og samlet slutgodkendelse afventer produktion eller ejerens aftalte sluttest. Forespørgslen åbner kundens e-mailprogram. Webshoppen har ingen betalingsfunktion i denne leverance.
+
+## Afstemning af TAGEX-maskinmodeller · 29. november 2026
+
+- Grundlag er importmanifestet fra 28. november, katalogrevision `5688225` og den senest udgivne visning på `08c2c6c`. Webshopvisningen indlæser et indlejret katalog med egne udgivne priser. Kildetilføjelserne er indarbejdet i begge katalogkopier, så de hidtidige priser i hver kopi bevares.
+- [TAGEX-kategorien](https://landmaschinenshop.tagex.de/gummilaufbaender/) viste 137 unikke varekort på seks sider. Alle 133 oprindelige leverandør-ID'er havde samme normaliserede modellister. Fire yderligere Shopware-varekort med stien `/detail/index/sArticle/…` dokumenterer John Deere-tilknytninger for `25P6710` (45461), `30P6710` (45462) og `25F9108` (45468, 45469). De forbindes via producent, bæltekode og bredde, og deres URL'er og numre er gemt under `tagex_fitment_cards`. Der oprettes ingen nye produkt- eller prisrækker.
+- De 177 katalogrækker, inklusive alle 44 tekniske katalogvarianter, bevares. Den aktuelle visningskode grupperer til 87 før og efter ændringen. Tallet 89 ovenfor gælder den tidligere visning og er bevaret i importmanifestet.
+- Maskinvalg kombinerer dokumenterede TAGEX-tilknytninger med eksisterende brochure- og Trackman-valg. TAGEX-visningen angiver leverandøroplysninger særskilt. CNH og AGCO er ikke valgmuligheder alene. Grimme-kortene angiver kun mærket. Modelserier som `LEXION 5500-5300` står som i kilden.
