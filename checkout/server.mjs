@@ -41,9 +41,37 @@ async function sendConfirmation(order, key) {
     (da ? 'I alt ekskl. moms: ' : 'Total excluding VAT: ') + money.format(order.pricing.totalExcludingVat / 100),
     '', bankTransferNotice(order.language), '', 'SCANDI Trade ApS · mail@scanditrade.dk'
   ].join('\n');
+  const totals = [
+    [da ? 'Varer ekskl. moms' : 'Items excluding VAT', order.pricing.subtotal],
+    [da ? 'Fragt ekskl. moms' : 'Shipping excluding VAT', order.pricing.shipping],
+    [da ? 'Moms (25 %)' : 'VAT (25%)', order.pricing.vat],
+    [da ? 'I alt inkl. moms' : 'Total including VAT', order.pricing.totalIncludingVat]
+  ].filter(([, cents]) => Number.isInteger(cents));
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+  const cell = (value, tag = 'td') => '<' + tag + ' style="padding:10px;border-bottom:1px solid #dbe3ef;text-align:left">' + esc(value) + '</' + tag + '>';
+  const rows = order.pricing.lines.map(line => '<tr>' +
+    [line.number, line.quantity, money.format(line.unitCents / 100), money.format(line.lineCents / 100)].map(value => cell(value)).join('') + '</tr>').join('');
+  const columns = (da ? ['Varenummer','Antal','Stykpris','Beløb'] : ['Part number','Quantity','Unit price','Amount']).map(value => cell(value, 'th')).join('');
+  const summary = totals.map(([label, cents]) => '<tr>' + cell(label) + cell(money.format(cents / 100)) + '</tr>').join('');
+  const address = [order.customer.company, order.customer.contact, order.customer.address,
+    order.customer.postal + ' ' + order.customer.city, order.customer.country, order.customer.cvr].filter(Boolean).map(esc).join('<br>');
+  const html = '<!doctype html><html lang="' + order.language + '"><body style="margin:0;background:#eef3fa;font:16px Arial,sans-serif;color:#102452">' +
+    '<table role="presentation" width="100%"><tr><td align="center" style="padding:24px 12px">' +
+    '<table role="presentation" width="100%" style="max-width:680px;background:white"><tr><td style="background:#102452;color:white;padding:22px 24px">' +
+    '<strong style="font-size:24px">Agritracks</strong><br>SCANDI Trade ApS</td></tr><tr><td style="padding:24px">' +
+    '<h1 style="font-size:24px">' + (da ? 'Ordrebekræftelse' : 'Order confirmation') + '</h1>' +
+    '<p>' + (da ? 'Ordrenummer' : 'Order number') + ' <strong>' + esc(order.id) + '</strong></p>' +
+    '<p style="line-height:1.5">' + address + '</p><table width="100%" style="border-collapse:collapse"><thead><tr>' +
+    columns + '</tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<table width="100%" style="background:#eef3fa;margin-top:18px;font-weight:bold">' + summary + '</table>' +
+    '<p>' + esc(bankTransferNotice(order.language)) + '</p>' +
+    '<p>SCANDI Trade ApS · <a href="mailto:mail@scanditrade.dk">mail@scanditrade.dk</a></p>' +
+    '</td></tr></table></td></tr></table></body></html>';
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST', headers: { Authorization: 'Bearer ' + RESEND_API_KEY, 'Content-Type': 'application/json', 'Idempotency-Key': key },
-    body: JSON.stringify({ from: ORDER_EMAIL_FROM, to: [order.customer.email], bcc: [ORDER_EMAIL_TO], subject, text }),
+    body: JSON.stringify({ from: ORDER_EMAIL_FROM, to: [order.customer.email], bcc: [ORDER_EMAIL_TO], subject, html, text: text + '\n\n' + totals.map(([label, cents]) => label + ': ' + money.format(cents / 100)).join('\n') }),
     signal: AbortSignal.timeout(8000)
   });
   if (!response.ok) throw new Error('Order confirmation could not be sent');
