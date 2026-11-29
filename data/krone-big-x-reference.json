@@ -1,0 +1,45 @@
+{
+  "brand": "Krone",
+  "model_source": "https://www.krone-agriculture.com/en/products/forage-harvesters/page",
+  "dimension_source": "customer_provided",
+  "fitment_status": "unverified",
+  "reported_track_system_brand": "Zuidberg",
+  "reported_track_width_mm": 760,
+  "reported_track_width_in": 30,
+  "reported_track_unit_length_mm": 2413,
+  "reported_belt_circumference_mm": 6350,
+  "series": [
+    {
+      "series": "compact",
+      "models": [
+        "BiG X 480",
+        "BiG X 530",
+        "BiG X 580",
+        "BiG X 630"
+      ],
+      "reported_optional_widths_mm": [],
+      "reported_machine_width_mm": [
+        3000
+      ]
+    },
+    {
+      "series": "large",
+      "models": [
+        "BiG X 680",
+        "BiG X 780",
+        "BiG X 860",
+        "BiG X 980",
+        "BiG X 1080",
+        "BiG X 1180"
+      ],
+      "reported_optional_widths_mm": [
+        610,
+        910
+      ],
+      "reported_machine_width_mm": [
+        3000,
+        3300
+      ]
+    }
+  ]
+}

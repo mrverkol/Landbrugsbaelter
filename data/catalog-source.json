@@ -10,6 +10,15 @@
   "catalog_records": 177,
   "matched_records": 175,
   "product_groups": 89,
+  "webshop_fitment_review": {
+    "retrieved_on": "2026-11-29",
+    "supplier_cards_reviewed": 137,
+    "existing_supplier_cards_unchanged": 133,
+    "supplemental_card_ids": ["45461", "45462", "45468", "45469"],
+    "supplemental_belt_codes": ["25P6710", "25F9108", "30P6710"],
+    "storefront_base_revision": "08c2c6c",
+    "displayed_product_groups": 87
+  },
   "historical_runs": [
     {
       "run_id": 45483157401,

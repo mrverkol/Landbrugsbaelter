@@ -38,10 +38,18 @@ def build(catalog_path, preview_path, *, include_product_images=False):
     embedded = json.dumps(rows, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     marker = "<script>"
     fetch = "fetch('catalog.json')"
-    if html.count(marker) != 1 or html.count(fetch) != 1:
+    embedded_tag = '<script type="application/json" id="embedded-catalog">'
+    if html.count(marker) != 1:
+        raise ValueError("The storefront script entry point has changed")
+    if html.count(embedded_tag) == 1:
+        before, rest = html.split(embedded_tag, 1)
+        _, after = rest.split("</script>", 1)
+        html = before + embedded_tag + embedded + "</script>" + after
+    elif html.count(fetch) == 1:
+        html = html.replace(marker, embedded_tag + embedded + "</script>" + marker)
+        html = html.replace(fetch, "Promise.resolve({ok:true,json:()=>JSON.parse(document.getElementById('embedded-catalog').textContent)})")
+    else:
         raise ValueError("The storefront catalog entry point has changed")
-    html = html.replace(marker, '<script type="application/json" id="embedded-catalog">' + embedded + "</script>" + marker)
-    html = html.replace(fetch, "Promise.resolve({ok:true,json:()=>JSON.parse(document.getElementById('embedded-catalog').textContent)})")
     if include_product_images:
         image_json = json.dumps(embed_images(rows), separators=(",", ":")).replace("<", "\\u003c")
         image_tag = '<script type="application/json" id="embedded-product-images">' + image_json + "</script>"
@@ -54,7 +62,9 @@ def build(catalog_path, preview_path, *, include_product_images=False):
     product_images: (row.product_images || []).map(url => images[url])
   }));
 })()""", 1)
-    for name, mime in (("logo.png", "image/png"), ("forside.jpg", "image/jpeg")):
+    for name, mime in (("logo.png", "image/png"), ("forside.jpg", "image/jpeg"),
+                       ("forside-da.png", "image/png"), ("forside-en.png", "image/png"),
+                       ("agritrack-specialist-logo.webp", "image/webp")):
         data = base64.b64encode((ROOT / name).read_bytes()).decode("ascii")
         html = html.replace(f'src="{name}"', f'src="data:{mime};base64,{data}"')
     preview_path.parent.mkdir(parents=True, exist_ok=True)
