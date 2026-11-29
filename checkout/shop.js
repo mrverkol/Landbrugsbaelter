@@ -125,25 +125,49 @@
       return { id: String(product?.preferred_source_id ?? id), quantity };
     });
     const input = { items, currency: document.getElementById('currency').value, token, language: language() };
-    let quote;
-    try {
-      quote = await post('/api/quote', input);
-    } catch {
-      status.textContent = words('Ordresummen kunne ikke hentes. Kontakt SCANDI Trade for et tilbud.', 'The order total could not be loaded. Contact SCANDI Trade for a quotation.');
-      return;
-    }
-    const money = cents => new Intl.NumberFormat(language(), { style: 'currency', currency: input.currency }).format(cents / 100);
-    status.textContent = words('Fragt ekskl. moms ', 'Shipping excluding VAT ') + money(quote.shipping);
-    add('p', words('I alt ekskl. moms ', 'Total excluding VAT ') + money(quote.totalExcludingVat));
-    add('p', words('Vi sender en faktura med betalingsoplysninger. Betaling sker via bankoverførsel.',
-      'We will send an invoice with payment details. Payment is by bank transfer.'));
     const form = add('form', '');
     for (const [key, da, en] of labels) {
-      const control = field(form, key, words(da, en), account?.[key], key !== 'cvr');
+      const control = field(form, key, words(da, en), account?.[key] ?? (key === 'country' && language() === 'da' ? 'DK' : ''), key !== 'cvr');
       if (account && ['company', 'email', 'cvr'].includes(key)) control.readOnly = true;
     }
-    send(form, words('Afgiv bestilling', 'Place order'), async (customer, message) => {
-      const draft = { ...input, customer };
+    status.remove();
+    send(form, words('Gennemse bestilling', 'Review order'), async (customer, message) => {
+      const quote = await post('/api/quote', { ...input, country: customer.country });
+      if (quote.totalIncludingVat === null) {
+        message.textContent = words('Kontakt os for en ordreoversigt inkl. moms til dette leveringsland.', 'Contact us for an order summary including VAT for this delivery country.');
+        return;
+      }
+      if (!dialog.open) return;
+      reset(words('Gennemse din bestilling', 'Review your order'));
+      const back = add('button', words('Ret oplysninger', 'Edit details'));
+      back.onclick = () => { dialog.replaceChildren(); add('h2', words('Bestilling', 'Checkout')); dialog.append(form); };
+      const details = add('p', Object.values(customer).filter(Boolean).join(' · '));
+      details.className = 'ag-order-address';
+      const money = cents => new Intl.NumberFormat(language(), { style: 'currency', currency: input.currency }).format(cents / 100);
+      const table = add('table', '');
+      const headings = table.createTHead().insertRow();
+      for (const label of [words('Varenummer', 'Part number'), words('Antal', 'Quantity'), words('Stykpris', 'Unit price'), words('Beløb', 'Amount')]) add('th', label, headings);
+      const body = table.createTBody();
+      for (const line of quote.lines) {
+        const row = body.insertRow();
+        for (const value of [line.number, line.quantity, money(line.unitCents), money(line.lineCents)]) add('td', value, row);
+      }
+      const summary = add('dl', '');
+      summary.className = 'ag-order-summary';
+      for (const [label, cents] of [
+        [words('Varer ekskl. moms', 'Items excluding VAT'), quote.subtotal],
+        [words('Fragt ekskl. moms', 'Shipping excluding VAT'), quote.shipping],
+        [words('Moms (25 %)', 'VAT (25%)'), quote.vat],
+        [words('I alt inkl. moms', 'Total including VAT'), quote.totalIncludingVat]
+      ]) {
+        add('dt', label, summary);
+        add('dd', money(cents), summary);
+      }
+      add('p', words('Vi sender en faktura med betalingsoplysninger. Betaling sker via bankoverførsel.',
+        'We will send an invoice with payment details. Payment is by bank transfer.'));
+      const confirm = add('form', '');
+      send(confirm, words('Afgiv bestilling', 'Place order'), async (_fields, message) => {
+        const draft = { ...input, customer, expectedTotalIncludingVat: quote.totalIncludingVat };
       const signature = JSON.stringify(draft);
       if (signature !== orderSignature) {
         orderReference = crypto.randomUUID();
@@ -161,11 +185,42 @@
       reset(words('Ordre modtaget', 'Order received'));
       add('p', result.id);
       add('p', result.paymentNotice);
+      });
     });
   }
 
+  const style = document.createElement('style');
+  style.textContent = `
+    .ag-checkout {border:0;border-radius:14px;padding:24px;width:100%;color:#102452;box-shadow:0 18px 65px #071c4933}
+    .ag-checkout::backdrop{background:#071c4966}
+    .ag-checkout input{margin-bottom:10px}
+    .ag-checkout form button{margin-top:12px}
+    .ag-checkout table{width:100%;border-collapse:collapse}
+    .ag-checkout th,.ag-checkout td{padding:8px;border-bottom:1px solid #dce3ee;text-align:left}
+    .ag-order-summary{display:grid;grid-template-columns:1fr auto;gap:8px;padding:14px;background:#eef3fa}
+    .ag-order-summary dd{margin:0;text-align:right}
+    .ag-order-summary dt:last-of-type,.ag-order-summary dd:last-of-type{font-weight:800;font-size:1.1em}
+    .ag-order-address{padding:12px;background:#eef3fa}
+    #product-view .purchase-row button.ag-added{background:#177245;color:white}
+  `;
+  document.head.append(style);
+  dialog.classList.add('ag-checkout');
+  document.addEventListener('click', event => {
+    const button = event.target.closest('#product-view .purchase-row button');
+    if (button) button.classList.add('ag-added');
+  });
+
   function updateBasket() {
     if (!basket.size || basketPanel.querySelector('[data-order-checkout]')) return;
+    const orderable = Array.from(basket.keys()).every(id => {
+      const product = rows.find(row => String(row.tagex_id) === String(id));
+      return product?.price_eur > 0 && product.availability === 'available';
+    });
+    if (!orderable) return;
+    basketPanel.querySelector('a[href^="mailto:"]')?.remove();
+    const heading = basketPanel.querySelector('h2');
+    if (heading) heading.textContent = words('Indkøbskurv', 'Shopping basket');
+    if (heading?.nextElementSibling?.tagName === 'P') heading.nextElementSibling.remove();
     const button = add('button', words('Gå til bestilling', 'Proceed to checkout'), basketPanel);
     button.dataset.orderCheckout = '';
     button.onclick = checkout;
