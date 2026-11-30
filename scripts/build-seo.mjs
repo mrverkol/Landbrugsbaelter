@@ -19,12 +19,19 @@ function section(start, end) {
   return source.slice(first, last);
 }
 
-const { products, rate } = runInNewContext(`
+// Keep the storefront's inline styles for the offline build and reuse them on the web.
+const storefrontStyles = [...source.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(([, css]) => css.trim()).join('\n');
+assert(storefrontStyles, 'Missing storefront styles');
+const banners = section('<div class="front-banner">', '<aside class="track-brochures">')
+  .replaceAll('src="forside-', 'src="/forside-');
+
+const { products, rate, dimLabel } = runInNewContext(`
   ${section('const specsOf=', ' const fields=')}
   ${section('function modelNames(', 'const kroneReference =')}
   ${section('function agriTracksApplications(', 'function showMachineReference(')}
   ${section('const EUR_DKK=', ';let currency=')};
-  ({ rate: EUR_DKK, products: groupProducts(normalizeApplications(catalog)).map(p => ({
+  ${section('const nominalInch=', 'function dimensionOptions')}
+  ({ rate: EUR_DKK, dimLabel, products: groupProducts(normalizeApplications(catalog)).map(p => ({
     ...p, applications: machineApplications(p), references: referenceNumbers(p)
   })) })
 `, {
@@ -49,6 +56,7 @@ const group = (map, key, product) => {
 const metadata = new Map();
 const files = new Map();
 const kinds = {};
+files.set('seo-assets/storefront.css', storefrontStyles + '\n');
 const languages = ['da', 'en'];
 const organization = {
   '@type': 'Organization', '@id': absolute('/#organization'), name: 'SCANDI Trade ApS',
@@ -64,11 +72,13 @@ const dimensions = p => unique(p.technical_specs.map(s => s.length_mm ?? Math.ro
   .filter(n => Number.isFinite(n) && n > 0));
 const number = (lang, value) => new Intl.NumberFormat(lang === 'da' ? 'da-DK' : 'en-GB',
   { useGrouping: false, maximumFractionDigits: 2 }).format(value);
+const measure = mm => dimLabel(mm, Math.round(mm / 25.4));
+const sizeLabel = (width, length) => `${measure(width)} × ${measure(length)}`;
 const money = (lang, value, currency) => new Intl.NumberFormat(lang === 'da' ? 'da-DK' : 'en-GB',
   { style: 'currency', currency }).format(value);
 const maker = p => ['tagex', 'trexell'].includes(p.manufacturer.toLowerCase())
   ? p.manufacturer.toUpperCase() : p.manufacturer;
-const productName = (lang, p) => `${localized(lang, 'Gummibælte', 'Rubber track')} ${maker(p)} ${p.manufacturer_number} – ${number(lang, p.width_mm)} mm`;
+const productName = (lang, p) => `${localized(lang, 'Gummibælte', 'Rubber track')} ${maker(p)} ${p.manufacturer_number} – ${measure(p.width_mm)}`;
 const pathOf = (lang, key = '') => {
   const slug = key.startsWith('shop-info:') ? informationSlug(lang, key) : key;
   return slug ? `/${lang}/${slug}/` : `/${lang}/`;
@@ -95,7 +105,7 @@ for (const p of products) {
   }
   if (p.width_mm > 0) {
     for (const length of dimensions(p)) {
-      addCategory(`dimension/${p.width_mm}x${length}-mm`, 'dimension', `${p.width_mm} × ${length} mm`, p);
+      addCategory(`dimension/${p.width_mm}x${length}-mm`, 'dimension', sizeLabel(p.width_mm, length), p);
     }
   }
 }
@@ -150,6 +160,8 @@ function page(lang, key, { title, description, body, kind, crumbs = [], schema =
   const en = pathOf('en', key);
   const fullTitle = `${title} | AgriTracks`;
   const t = (a, b) => localized(lang, a, b);
+  const shop = '/?lang=' + lang;
+  const logo = t('/logo.png', '/agritrack-specialist-logo.webp');
   const languagePath = lang === 'da' ? en : da;
   const trail = key ? [[pathOf(lang), hubTitle(lang)], ...crumbs] : [];
   const links = [...trail, [path, title]];
@@ -181,18 +193,29 @@ function page(lang, key, { title, description, body, kind, crumbs = [], schema =
 <meta property="og:description" content="${escape(description)}">
 <meta property="og:url" content="${absolute(path)}">
 <meta property="og:image" content="${escape(shareImage)}">
+<link rel="stylesheet" href="/seo-assets/storefront.css">
 <link rel="stylesheet" href="/seo-assets/catalog.css">
 <script type="application/ld+json">${jsonLd([organization, ...breadcrumb, ...schema])}</script>
 </head>
 <body>
-<header><div><a href="${pathOf(lang)}">AgriTracks</a><nav aria-label="${t('Hovedmenu','Main navigation')}">${link('/?lang=' + lang, t('Webshop','Shop'))} <a href="${languagePath}" hreflang="${t('en','da')}" lang="${t('en','da')}">${t('English','Dansk')}</a></nav></div></header>
+<header class="catalog-header">
+  <a class="brand-logo" href="${shop}"><img src="${logo}" alt="${t('SCANDI Trade – Bæltespecialisten','SCANDI Trade – Agritrack Specialist')}"></a>
+  <nav aria-label="${t('Hovedmenu','Main navigation')}">
+    <a class="catalog-button" href="${shop}">${t('Webshop','Shop')}</a>
+    ${link(pathOf(lang), t('Katalog','Catalogue'))}
+    <a href="${languagePath}" hreflang="${t('en','da')}" lang="${t('en','da')}">${t('English','Dansk')}</a>
+  </nav>
+</header>
+<div class="front-banner">
+  ${banners.match(new RegExp(`<div class="front-banner-${lang}">[^<]*<img[^>]+>[^<]*</div>`))[0]}
+</div>
 <main>
 ${key ? `<nav aria-label="${t('Brødkrumme','Breadcrumb')}"><ol class="crumbs">${trail.map(([url,label])=>`<li>${link(url,label)}</li>`).join('')}<li aria-current="page">${escape(title)}</li></ol></nav>` : ''}
 <h1>${escape(title)}</h1>
 <p class="intro">${escape(description)}</p>
 ${body}
 </main>
-<footer><div><strong>AgriTracks · SCANDI Trade ApS</strong><p>Skodsbolvej 1a, 6880 Tarm, ${t('Danmark','Denmark')} · CVR DK33150970</p><p>${link('tel:+4575299111', '+45 75 29 91 11')} · ${link('mailto:mail@scanditrade.dk', 'mail@scanditrade.dk')} · ${link(pathOf(lang, 'guide'), t('Valg af bælte og levering','Track selection and delivery'))}</p>${['hub', 'information', 'guide'].includes(kind) ? informationNav(lang) : ''}</div></footer>
+<footer><div><strong>AgriTracks · SCANDI Trade ApS</strong><p>Skodsbolvej 1a, 6880 Tarm, ${t('Danmark','Denmark')} · CVR DK33150970</p><p>${link('tel:+4575299111', '+45 75 29 91 11')} · ${link('mailto:mail@scanditrade.dk', 'mail@scanditrade.dk')} · ${link(pathOf(lang, 'guide'), t('Valg af bælte og levering','Track selection and delivery'))}</p><p>${link(pathOf(lang), t('Gummibælter efter maskine, producent og mål','Rubber tracks by machine, manufacturer and size'))}</p>${informationNav(lang)}</div></footer>
 </body></html>
 `);
 }
@@ -211,7 +234,7 @@ for (const lang of languages) {
     const title = titleFor(lang, category);
     const brands = unique([...category.products].map(maker)).sort().join(', ');
     const widths = unique([...category.products].map(p => p.width_mm)).sort((a,b)=>a-b)
-      .map(n => number(lang,n)).join(', ');
+      .map(measure).join(', ');
     const description = t(
       `${title}. Se ${entries.length} katalogvarianter fra ${brands} med varenummer, specifikationer og pris, hvor den er oplyst.`,
       `${title}. Browse ${entries.length} catalogue options from ${brands} with part numbers, specifications and prices where available.`);
@@ -220,14 +243,14 @@ for (const lang of languages) {
       kind: category.kind, title, description,
       crumbs: parent ? [[pathOf(lang, category.parent), titleFor(lang, parent)]] : [],
       schema: [itemList(pathOf(lang, key), entries, title)],
-      body: `<p>${t('Bredder i udvalget (mm)','Widths in this selection (mm)')}: ${escape(widths)}. ${t('Kontrollér den præcise model, dimension og undervogn før bestilling.','Confirm the exact model, dimensions and undercarriage before ordering.')}</p>
+      body: `<p>${t('Bredder i udvalget','Widths in this selection')}: ${escape(widths)}. ${t('Kontrollér den præcise model, dimension og undervogn før bestilling.','Confirm the exact model, dimensions and undercarriage before ordering.')}</p>
         ${children.length ? `<h2>${t('Modeller og serier','Models and series')}</h2>${htmlList(categoryEntries(children))}` : ''}
-        <h2>${t('Produkter','Products')}</h2><ul>${entries.map(([path, label]) => {
+        <h2>${t('Produkter','Products')}</h2><div class="products">${entries.map(([path, label]) => {
           const product = byProductKey.get(path.slice(4, -1));
           const lengths = dimensions(product);
-          return `<li>${link(path, label)}${lengths.length ? ' · ' + escape(t('Længde','Length')) +
-            ' ' + lengths.map(n=>number(lang,n)).join(' / ') + ' mm' : ''}</li>`;
-        }).join('')}</ul>`
+          return `<article><h3>${link(path, label)}</h3>${lengths.length ? `<p>${t('Længde','Length')} ${escape(lengths.map(measure).join(' / '))}</p>` : ''}
+          </article>`;
+        }).join('')}</div>`
     });
   }
 
@@ -238,18 +261,20 @@ for (const lang of languages) {
       .map(a=>`maskine/${slug(a.brand)}/${slug(a.model)}`)).map(key=>[key,categories.get(key)]);
     const related = fitments.length ? fitments : unique(p.applications.filter(a=>a.brand)
       .map(a=>`maskine/${slug(a.brand)}`)).map(key=>[key,categories.get(key)]);
+    const lengths = dimensions(p);
+    const lengthText = lengths.map(measure).join(' / ');
     const description = t(
-      `${title}. Varenummer ${p.manufacturer_number}. Se mål, maskintilknytning og prisoplysninger hos AgriTracks.`,
-      `${title}. Part number ${p.manufacturer_number}. See dimensions, machine fitment and pricing information at AgriTracks.`);
+      `${title}.${lengthText ? ' Længde ' + lengthText + '.' : ''} Varenummer ${p.manufacturer_number}. Se mål, maskintilknytning og prisoplysninger hos AgriTracks.`,
+      `${title}.${lengthText ? ' Length ' + lengthText + '.' : ''} Part number ${p.manufacturer_number}. See dimensions, machine fitment and pricing information at AgriTracks.`);
     const price = Number.isFinite(p.price_eur) && p.price_eur > 0;
     const image = p.product_images?.find(url => /^https:\/\/landmaschinenshop\.tagex\.de\//.test(url));
     const producerKey = `producent/${slug(maker(p))}`;
     const technicalFields = [
-      ['width_mm', 'Bredde (mm)', 'Width (mm)'], ['length_mm', 'Længde (mm)', 'Length (mm)'],
-      ['pitch_mm', 'Deling (mm)', 'Pitch (mm)'], ['links', 'Antal led', 'Number of links'],
+      ['width_mm', 'Bredde', 'Width'], ['length_mm', 'Længde', 'Length'],
+      ['pitch_mm', 'Deling', 'Pitch'], ['links', 'Antal led', 'Number of links'],
       ['tread_lugs', 'Trædeknaster', 'Tread lugs'], ['layers', 'Forstærkningslag', 'Reinforcement layers'],
-      ['tread_height_mm', 'Knasthøjde (mm)', 'Lug height (mm)'],
-      ['carcass_mm', 'Grundtykkelse (mm)', 'Carcass thickness (mm)']
+      ['tread_height_mm', 'Knasthøjde', 'Lug height'],
+      ['carcass_mm', 'Grundtykkelse', 'Carcass thickness']
     ];
     const specs = p.technical_specs.map(s => {
       const data = { ...s, width_mm: s.width_mm ?? Math.round(s.width_in * 25.4),
@@ -258,7 +283,7 @@ for (const lang of languages) {
         carcass_mm: s.carcass_mm ?? Math.round(s.carcass_in * 254) / 10 };
       return { model: [s.brand, s.vehicle, s.series].filter(Boolean).join(' · '),
         values: technicalFields.filter(([key]) => Number.isFinite(data[key]))
-          .map(([key, da, en]) => [t(da, en), number(lang, data[key])]) };
+          .map(([key, da, en]) => [t(da, en), key.endsWith('_mm') ? measure(data[key]) : number(lang, data[key])]) };
     }).filter(s => s.values.length);
     const values = [
       [t('Bredde (mm)', 'Width (mm)'), number(lang, p.width_mm)],
@@ -281,24 +306,25 @@ for (const lang of languages) {
     const status = p.availability === 'available' ?
       t('På lager ifølge leverandøren.','In stock according to the supplier.') :
       t('Leveringstid skal bekræftes.','Delivery time to be confirmed.');
-    const links = dimensions(p).map(length => {
+    const links = lengths.map(length => {
       const key = `dimension/${p.width_mm}x${length}-mm`;
       return [pathOf(lang, key), categories.get(key).label];
     });
     page(lang, key, {
       title, description, kind: 'product', image, schema: [data],
       crumbs: [[pathOf(lang, producerKey), titleFor(lang, categories.get(producerKey))]],
-      body: `${image ? `<img class="product" src="${escape(image)}" width="480" height="480" referrerpolicy="no-referrer" alt="${escape(title)}">` : ''}
+      body: `<article class="catalog-product">${image ? `<img class="catalog-product-image" src="${escape(image)}" width="480" height="480" referrerpolicy="no-referrer" alt="${escape(title)}">` : ''}
       <dl><dt>${t('Producent','Manufacturer')}</dt><dd>${escape(maker(p))}</dd>
       <dt>${t('Varenummer','Part number')}</dt><dd>${escape(p.manufacturer_number)}</dd>
       <dt>${t('Katalog-ID','Catalogue ID')}</dt><dd>${escape(p.tagex_id)}</dd>
-      <dt>${t('Bredde','Width')}</dt><dd>${number(lang,p.width_mm)} mm</dd>
+      <dt>${t('Bredde','Width')}</dt><dd>${measure(p.width_mm)}</dd>
       ${links.length ? `<dt>${t('Bredde × længde','Width × length')}</dt><dd>${links.map(([path,label])=>link(path,label)).join(' · ')}</dd>` : ''}
       ${p.references.length ? `<dt>${t('Original- og sammenligningsnumre','OEM and cross-reference numbers')}</dt><dd>${escape(p.references.join(', '))}</dd>` : ''}</dl>
       <p class="price">${price ? prices.map(([c,v])=>escape(money(lang,v,c))).join(' · ') +
         ' ' + t('pr. stk. ekskl. moms','per unit excluding VAT') : t('Pris på forespørgsel','Price on request')}</p>
       <p>${status}</p>
-      <p>${link('/?lang=' + lang + '&product=' + encodeURIComponent(p.tagex_id), t('Åbn varen i webshoppen','Open product in the shop'))}</p>
+      <p><a class="catalog-button" href="/?lang=${lang}&amp;product=${encodeURIComponent(p.tagex_id)}">${t('Åbn varen i webshoppen','Open product in the shop')}</a></p>
+      </article>
       <h2>${t('Maskintilknytning','Machine fitment')}</h2>
       ${related.length ? htmlList(categoryEntries(related)) : `<p>${t('Maskintilknytning skal bekræftes.','Machine fitment must be confirmed.')}</p>`}
       <p>${t('Kontrollér model, undervogn og det eksisterende varenummer før bestilling.','Confirm the model, undercarriage and existing part number before ordering.')}</p>
@@ -311,14 +337,14 @@ for (const lang of languages) {
   const guide = t(
     [
       ['Hvordan finder jeg det rigtige gummibælte?', 'Start med maskinmærke, præcis model og original- eller varenummer. Sammenhold nummeret med katalogets maskintilknytning og mål. Samme maskinserie kan have flere undervogne.'],
-      ['Hvordan læser jeg bæltets mål?', 'Kataloget angiver bredde og længde i millimeter, hvor længden er dokumenteret. Deling er afstanden mellem to tilsvarende punkter på efterfølgende led. Kontrollér også antal led og drivsystem, hvor de er oplyst.'],
+      ['Hvordan læser jeg bæltets mål?', 'Kataloget angiver bredde og dokumenteret længde i millimeter med tommer i parentes efter hvert mål. Deling er afstanden mellem to tilsvarende punkter på efterfølgende led. Kontrollér også antal led og drivsystem, hvor de er oplyst.'],
       ['Hvordan sammenligner jeg TAGEX, TREXELL og Trackman?', 'Sammenlign de konkrete varer for din maskine. Produktkortene viser mål, drivsystem og andre specifikationer, hvor kataloget har dokumentation. Kontrollér tilpasningen på vareniveau.'],
       ['Hvornår bør jeg overveje udskiftning?', 'Undersøg bæltet ved synlige revner, løse eller manglende knaster og ujævnt slid. Følg maskinproducentens servicevejledning, og få undervognen kontrolleret før bestilling ved tvivl.'],
       ['Leverer AgriTracks til andre europæiske lande?', 'AgriTracks leverer til Danmark og andre europæiske lande. Webshoppen viser fragt og moms før bestilling. Betaling sker via bankoverførsel. Kontakt SCANDI Trade for spørgsmål om dit leveringssted.']
     ],
     [
       ['How do I find the right rubber track?', 'Start with the machine make, exact model and OEM or part number. Check that number against the catalogue fitment and dimensions. A machine series can have more than one undercarriage.'],
-      ['How do I read track dimensions?', 'The catalogue gives width and length in millimetres where length is documented. Pitch is the distance between equivalent points on successive links. Check link count and drive type where specified.'],
+      ['How do I read track dimensions?', 'The catalogue gives width and documented length in millimetres, with inches in parentheses after each measurement. Pitch is the distance between equivalent points on successive links. Check link count and drive type where specified.'],
       ['How do I compare TAGEX, TREXELL and Trackman?', 'Compare individual products that are listed for your machine. Product pages show dimensions, drive type and other specifications where documented. Verify fitment for the individual product.'],
       ['When should I consider replacement?', 'Inspect the track if you see cracks, loose or missing lugs or uneven wear. Follow the machine manufacturer’s service guidance and have the undercarriage checked if you are unsure before ordering.'],
       ['Does AgriTracks deliver to other European countries?', 'AgriTracks delivers to Denmark and other European countries. The shop displays shipping and VAT before ordering. Payment is by bank transfer. Contact SCANDI Trade with questions about your delivery destination.']

@@ -10,10 +10,16 @@ Efter en ændring af det aktive katalog, fitment, kurs eller skabelon:
 
 1. Kør `node scripts/build-seo.mjs .` med Node.js 22. Fjern eventuelle udgåede genererede filer, som `--check` rapporterer. Ved varige URL-ændringer skal udgåede produkt-URL'er have en konkret efterfølger, hvor den findes. Bevar URL-nøgler ved almindelig ajourføring.
 2. Kør `node scripts/build-seo.mjs . --check`, `python3 scripts/check-seo.py` og `npm test`.
-3. Medtag de genererede `da/`, `en/`, `sitemap.xml` og `robots.txt` i samme pull request som kilden. Katalog og søgeresultater udgives samlet ved merge til main. Kontrollér statuskoder og sitemap på domænet efter Pages-udgivelsen.
+3. Medtag de genererede `da/`, `en/`, `sitemap.xml`, `robots.txt` og den genererede `seo-assets/storefront.css` i samme pull request som kilden. Katalog og søgeresultater udgives samlet ved merge til main. Kontrollér statuskoder og sitemap på domænet efter Pages-udgivelsen.
 4. Ved tilbagerulning bruges revert af den relevante udgivelsescommit.
 
 URL'er tager udgangspunkt i sprog og en produktnøgle med producent, varenummer og katalog-ID. Sprogversionerne er selvkanoniske og knyttet sammen via gensidig hreflang. Kategorier afspejler dokumenterede maskintilknytninger, bælteproducenter og mål. Netpriser i EUR og DKK vises i samme HTML. Strukturerede tilbud har en EUR-prisspecifikation ekskl. moms og bruger ingen Schema.org-lagerstatus for leverandøroplysninger.
+
+## Katalogsidernes design og mål
+
+Katalog, produktsider, guider og informationssider bruger webshoppens CSS, sproglogo, forsidebanner og informationslinks. Webshoppens CSS forbliver indlejret i `index.html` til offlinebrug. Generatoren udgiver en kopi til de statiske sider, og `seo-assets/catalog.css` definerer de katalogspecifikke komponenter.
+
+Generatoren genbruger webshoppens dimensionsformat og beregner hele tommer fra det viste millimetermål med 25,4 mm pr. tomme. Dimensions-URL'er bruger fortsat de oprindelige millimeternøgler. `scripts/check-seo.py` kontrollerer målene i statisk HTML og metadata samt at de lokale sideaktiver findes.
 
 ## Søgetjenester
 
