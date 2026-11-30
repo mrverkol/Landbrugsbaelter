@@ -1,5 +1,9 @@
 # Ændringslog for Landbrugsbælter
 
+## 2026-12-01
+
+- Gendannet det engelske SCANDI Trade-logo til katalogsidernes top fra webshoppens originale logo.
+
 ## 2026-11-30
 
 - Tilpasset alle danske og engelske søgesider til webshoppens design. Kataloglinks følger butikkens sprog og vises i sidefoden. Dimensioner har hele tommer efter hvert millimetermål. Sitemap og permanente URL’er er bevaret.
