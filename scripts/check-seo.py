@@ -1,4 +1,5 @@
 """Validate the rendered catalogue and its public URL graph."""
+from decimal import Decimal, ROUND_HALF_UP
 import json
 import re
 from html.parser import HTMLParser
@@ -20,6 +21,9 @@ class Page(HTMLParser):
         self.alternates = {}
         self.headings = 0
         self.language = None
+        self.measurement_text = []
+        self.assets = []
+        self.in_script = False
         self.feed(html)
 
     def handle_starttag(self, tag, attrs):
@@ -30,12 +34,35 @@ class Page(HTMLParser):
             self.alternates[attrs["hreflang"]] = attrs["href"]
         if tag in {"a", "link"} and attrs.get("href", "").startswith("/"):
             self.links.append(attrs["href"])
+        if tag == "script":
+            self.in_script = True
         if tag == "img":
             assert attrs.get("alt")
+            if attrs.get("src", "").startswith("/"):
+                self.assets.append(attrs["src"])
+        if tag == "meta" and (attrs.get("name") == "description" or
+                              attrs.get("property") in {"og:title", "og:description"}):
+            self.measurement_text.append(attrs["content"])
         if tag == "h1":
             self.headings += 1
         if tag == "html":
             self.language = attrs.get("lang")
+
+    def handle_endtag(self, tag):
+        if tag == "script":
+            self.in_script = False
+
+    def handle_data(self, data):
+        if not self.in_script:
+            self.measurement_text.append(data)
+
+
+def check_measurements(page, url):
+    for text in page.measurement_text:
+        for match in re.finditer(r"(?<![\d.])(\d+(?:\.\d+)?) mm\b(?: \((\d+)″\))?", text):
+            mm, inches = match.groups()
+            expected = (Decimal(mm) / Decimal("25.4")).quantize(Decimal(1), ROUND_HALF_UP)
+            assert inches == str(expected), (url, text, match.group())
 
 
 def main():
@@ -69,6 +96,10 @@ def main():
         if path == "/":
             continue
 
+        for asset in page.assets:
+            assert (ROOT / asset.lstrip("/")).is_file(), (url, asset)
+        assert f"/forside-{path.split('/')[1]}.png" in page.assets, (url, page.assets)
+        check_measurements(page, url)
         assert page.headings == 1 and page.language == path.split("/")[1], url
         assert page.alternates == alternate and set(alternate) == {"da", "en", "x-default"}, url
         assert alternate[page.language] == url, url

@@ -36,6 +36,8 @@ const contentTypes = {
   '/checkout/shop.js': 'text/javascript; charset=utf-8',
   '/logo.png': 'image/png',
   '/seo-assets/catalog.css': 'text/css',
+  '/seo-assets/storefront.css': 'text/css',
+  '/agritrack-specialist-logo.webp': 'image/webp',
   '/forside-da.png': 'image/png',
   '/forside-en.png': 'image/png'
 };
@@ -359,3 +361,36 @@ test('static bilingual product URL leads to the correct orderable storefront ite
     await page.close();
   }
 });
+
+test('catalogue matches the shop layout and works without JavaScript', async () => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  await page.route('https://**/*', route => route.abort());
+  try {
+    await page.goto(baseUrl + '/da/dimension/406x8103-mm/');
+    assert.match(await page.locator('h1').innerText(), /406 mm \(16″\) × 8103 mm \(319″\)/);
+    assert.deepEqual(await page.locator('.front-banner img').evaluateAll(imgs =>
+      imgs.map(img => [img.getAttribute('src'), img.complete && img.naturalWidth > 0])),
+    [['/forside-da.png', true]]);
+    for (const width of [320, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    }
+    await page.getByRole('link', { name: 'English', exact: true }).click();
+    assert.match(page.url(), /\/en\/dimension\/406x8103-mm\/$/);
+    assert.equal(await page.locator('header img').getAttribute('src'), '/agritrack-specialist-logo.webp');
+    assert.equal(await page.locator('footer').getByRole('link', { name: 'Warranty terms' }).count(), 1);
+    assert.ok(await page.locator('.products article').count());
+  } finally {
+    await page.close();
+  }
+});
+
+test('the blue shop footer displays the catalogue link for the selected language', () => withPage(async page => {
+  for (const language of ['da', 'en']) {
+    await page.locator('#language').selectOption(language);
+    const link = page.locator(`footer a[href="/${language}/"]`);
+    const alternate = language === 'da' ? 'en' : 'da';
+    assert.equal(await link.isVisible(), true);
+    assert.equal(await page.locator(`footer a[href="/${alternate}/"]`).isVisible(), false);
+  }
+}));

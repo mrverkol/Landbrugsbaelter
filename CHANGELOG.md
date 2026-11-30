@@ -2,6 +2,8 @@
 
 ## 2026-11-30
 
+- Tilpasset alle danske og engelske søgesider til webshoppens design. Kataloglinks følger butikkens sprog og vises i sidefoden. Dimensioner har hele tommer efter hvert millimetermål. Sitemap og permanente URL’er er bevaret.
+
 - Tilføjet Kontakt, Om os, Levering og retur, Privatliv, Cookies, Handelsbetingelser og Garantibestemmelser i dansk og engelsk udgave. Garantisiderne linker til de tre originale PDF-filer fra TAGEX og Trackman.
 - Synkroniseret TAGEX-priskorrektioner for Trexell 9400268 (8429 EUR) og 9400278 (7465 EUR) fra kataloget til det indlejrede katalog og de fire lokaliserede SEO-varesider. Alle 13 matchende poster er afstemt; øvrige katalogfelter er uændrede.
 
