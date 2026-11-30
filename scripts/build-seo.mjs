@@ -1,3 +1,4 @@
+import { informationPages, informationSlug, informationNav } from './shop-information.mjs';
 import { readFileSync, mkdirSync, writeFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -68,7 +69,10 @@ const money = (lang, value, currency) => new Intl.NumberFormat(lang === 'da' ? '
 const maker = p => ['tagex', 'trexell'].includes(p.manufacturer.toLowerCase())
   ? p.manufacturer.toUpperCase() : p.manufacturer;
 const productName = (lang, p) => `${localized(lang, 'Gummibælte', 'Rubber track')} ${maker(p)} ${p.manufacturer_number} – ${number(lang, p.width_mm)} mm`;
-const pathOf = (lang, key = '') => `/${lang}/${key ? `${key}/` : ''}`;
+const pathOf = (lang, key = '') => {
+  const slug = key.startsWith('shop-info:') ? informationSlug(lang, key) : key;
+  return slug ? `/${lang}/${slug}/` : `/${lang}/`;
+};
 const heading = (lang, label) => localized(lang, `Gummibælter til ${label}`, `Rubber tracks for ${label}`);
 
 function addCategory(key, kind, label, product, parent = '') {
@@ -188,13 +192,14 @@ ${key ? `<nav aria-label="${t('Brødkrumme','Breadcrumb')}"><ol class="crumbs">$
 <p class="intro">${escape(description)}</p>
 ${body}
 </main>
-<footer><div><strong>AgriTracks · SCANDI Trade ApS</strong><p>Skodsbolvej 1a, 6880 Tarm, ${t('Danmark','Denmark')} · CVR DK33150970</p><p>${link('tel:+4575299111', '+45 75 29 91 11')} · ${link('mailto:mail@scanditrade.dk', 'mail@scanditrade.dk')} · ${link(pathOf(lang, 'guide'), t('Valg af bælte og levering','Track selection and delivery'))}</p></div></footer>
+<footer><div><strong>AgriTracks · SCANDI Trade ApS</strong><p>Skodsbolvej 1a, 6880 Tarm, ${t('Danmark','Denmark')} · CVR DK33150970</p><p>${link('tel:+4575299111', '+45 75 29 91 11')} · ${link('mailto:mail@scanditrade.dk', 'mail@scanditrade.dk')} · ${link(pathOf(lang, 'guide'), t('Valg af bælte og levering','Track selection and delivery'))}</p>${['hub', 'information', 'guide'].includes(kind) ? informationNav(lang) : ''}</div></footer>
 </body></html>
 `);
 }
 
 for (const lang of languages) {
   const t = (a, b) => localized(lang, a, b);
+  for (const [key, details] of informationPages(lang)) page(lang, key, details);
   const categoryEntries = entries => entries.map(([key, value]) => [pathOf(lang, key), titleFor(lang, value)]);
   const productEntries = list => [...list].sort((a, b) => a.width_mm - b.width_mm ||
     productName(lang, a).localeCompare(productName(lang, b), lang))
