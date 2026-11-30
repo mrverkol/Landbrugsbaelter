@@ -19,3 +19,4 @@ li { margin-block: .25rem; }
 dt { font-weight: 650; }
 dd { margin: 0 0 .6rem; }
 .price { font-weight: 700; }
+.shop-information { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
