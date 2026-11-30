@@ -19,6 +19,9 @@ def normalize(row):
     number = head.split()[-1]
     price_text = field(r'([\d.]+,\d{2})\s*€', False)
     price = Decimal(price_text.replace(".", "").replace(",", ".")) if price_text else None
+    # Supplier-confirmed corrections, 2026-11-30; apply only to priced Trexell items.
+    if price is not None and maker.group(1).casefold() == "trexell":
+        price = {"9400268": Decimal("8429"), "9400278": Decimal("7465")}.get(number, price)
     width = field(r'Breite:\s*([\d.,]+)\s*mm')
     weight = field(r'Gewicht:\s*([\d.,]+)\s*kg',False)
     fit = field(r'Passend zu Marke:\s*([^\n]+)')
