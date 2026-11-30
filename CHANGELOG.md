@@ -1,5 +1,9 @@
 # Ændringslog for Landbrugsbælter
 
+## 2026-11-30
+
+- Synkroniseret TAGEX-priskorrektioner for Trexell 9400268 (8429 EUR) og 9400278 (7465 EUR) fra kataloget til det indlejrede katalog og de fire lokaliserede SEO-varesider. Alle 13 matchende poster er afstemt; øvrige katalogfelter er uændrede.
+
 ## 2026-11-29
 
 - Tilføjet valgfri anden leveringsadresse i ordreformularen og ordregennemgangen. Faktureringsadresse og leveringsadresse vises separat, valideres og gemmes i ordren samt vises i dansk/engelsk ordrebekræftelse. Eksisterende adresse bruges som leveringsadresse, når intet alternativ er angivet. Uændret fragtmodel og øvrige kontokundevilkår. Browserkontrol med simuleret ordre og backend-test uden rigtige ordrer tilføjet.
