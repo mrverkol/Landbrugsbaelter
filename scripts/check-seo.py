@@ -79,6 +79,8 @@ def main():
     ids = {item["tagex_id"] for item in source}
     edges = {}
     cases = {}
+    titles = set()
+    descriptions = set()
     for url, alternate in urls.items():
         path = urlsplit(url).path
         html = (ROOT / path.strip("/") / "index.html").read_text()
@@ -96,6 +98,12 @@ def main():
         if path == "/":
             continue
 
+        title = re.search(r"<title>(.*?)</title>", html)[1]
+        description = re.search(r'<meta name="description" content="([^"]+)"', html)[1]
+        for value, seen in [(title, titles), (description, descriptions)]:
+            localized = (page.language, value)
+            assert localized not in seen, (url, value)
+            seen.add(localized)
         for asset in page.assets:
             assert (ROOT / asset.lstrip("/")).is_file(), (url, asset)
         assert f"/forside-{path.split('/')[1]}.png" in page.assets, (url, page.assets)
@@ -109,9 +117,17 @@ def main():
         schema = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html)[1])
         graph = {item["@type"]: item for item in schema["@graph"]}
         assert "Organization" in graph
+        website = graph["WebSite"]
+        assert website["publisher"]["@id"] == graph["Organization"]["@id"], url
+        document, = [
+            node for node in graph.values() if node.get("@id") == url + "#webpage"
+        ]
+        assert document["inLanguage"] == page.language and document["url"] == url, url
+        assert document["isPartOf"]["@id"] == website["@id"], url
         if "Product" not in graph:
             continue
         product = graph["Product"]
+        assert document["mainEntity"]["@id"] == product["@id"], url
         sku = product["sku"]
         assert sku in ids, url
         assert any(parse_qs(urlsplit(link).query).get("product") == [sku] for link in page.links), url

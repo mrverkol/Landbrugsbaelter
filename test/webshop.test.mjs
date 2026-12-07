@@ -380,7 +380,7 @@ test('catalogue matches the shop layout and works without JavaScript', async () 
     assert.equal(await page.locator('header img').getAttribute('src'), '/agritrack-specialist-logo.webp');
     assert.equal(await page.locator('header img').evaluate(img => img.complete && img.naturalWidth > 0), true);
     assert.equal(await page.locator('footer').getByRole('link', { name: 'Warranty terms' }).count(), 1);
-    assert.ok(await page.locator('.products article').count());
+    assert.ok(await page.locator('.track-options tbody tr').count());
   } finally {
     await page.close();
   }

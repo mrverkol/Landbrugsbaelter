@@ -39,3 +39,19 @@ Brug samme mønster i Bolte og Bøsninger, Dæk og Bælter og EX-bolt. Hver shop
 - [OpenAI om søge- og træningscrawlere](https://developers.openai.com/api/docs/bots)
 - [IndexNow-dokumentation](https://www.indexnow.org/en_gb/documentation)
 - [Merchant Center om moms](https://support.google.com/merchants/answer/7052209)
+
+## Dansk og engelsk kontrol af svar og synlighed
+
+Brug faste spørgsmål og gem dato, sprog, land, søgetjeneste, svar og kilde-URL. Kontrollér både om AgriTracks citeres, og om svaret gengiver varenummer, mål og vilkår korrekt.
+
+| Emne | Dansk | Engelsk |
+| --- | --- | --- |
+| Maskine | Hvilke gummibælter passer til John Deere 8RT? | Which rubber tracks fit John Deere 8RT? |
+| Mål | Hvordan omregner jeg 635 millimeter til tommer? | How wide is a 635 mm agricultural track in inches? |
+| Varenummer | Hvor finder jeg TAGEX 9400268? | Where can I find TAGEX 9400268? |
+| Fragt | Hvad koster fragt af to landbrugsbælter fra AgriTracks? | What does shipping two agricultural tracks from AgriTracks cost? |
+| Garanti | Hvor finder jeg TAGEX’ og Trackmans garantibestemmelser? | Where can I find the TAGEX and Trackman warranty terms? |
+
+Brug tilsvarende dato- og landefiltre ved sammenligning af indeksering, klik og visninger i Search Console og Bing Webmaster Tools. Supplér med Bing AI Performance, hvor ejendommen har adgang. Brug eksisterende godkendt analytics til henvisninger og konverteringer, hvor data findes. AI-svar kan variere, og henvisninger kan mangle synlig kilde.
+
+Ved produktændringer genbruger tabellerne de eksisterende katalogrelationer. Publicér kataloggeneratorens output sammen med ændringen. Brug Googles Rich Results Test til et udvalg af produktsider og Schema Markup Validator til side- og virksomhedsrelationer. Særskilte feeds, IndexNow og llms.txt kræver et dokumenteret formål og en vedligeholdelsesproces. Den eksisterende crawlerpolitik bruges fortsat.

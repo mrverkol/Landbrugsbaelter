@@ -93,3 +93,16 @@ dd {
     margin-inline: 0;
   }
 }
+
+.track-options {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.track-options th,
+.track-options td {
+  padding: 0.65rem;
+  border-bottom: 1px solid #dce3eb;
+  overflow-wrap: anywhere;
+}
