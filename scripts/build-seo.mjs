@@ -65,6 +65,10 @@ const organization = {
   address: { '@type': 'PostalAddress', streetAddress: 'Skodsbolvej 1a',
     postalCode: '6880', addressLocality: 'Tarm', addressCountry: 'DK' }
 };
+const website = {
+  '@type': 'WebSite', '@id': absolute('/#website'), name: 'AgriTracks',
+  url: absolute('/'), inLanguage: languages, publisher: { '@id': organization['@id'] }
+};
 const categories = new Map();
 const productKey = p => `produkt/${slug(p.manufacturer)}-${slug(p.manufacturer_number)}-${slug(p.tagex_id)}`;
 const byProductKey = new Map(products.map(p => [productKey(p), p]));
@@ -158,7 +162,8 @@ function page(lang, key, { title, description, body, kind, crumbs = [], schema =
   const path = pathOf(lang, key);
   const da = pathOf('da', key);
   const en = pathOf('en', key);
-  const fullTitle = `${title} | AgriTracks`;
+  const titleSuffix = kind === 'series' ? localized(lang, ' – serieoversigt', ' – series overview') : '';
+  const fullTitle = `${title}${titleSuffix} | AgriTracks`;
   const t = (a, b) => localized(lang, a, b);
   const shop = '/?lang=' + lang;
   const logo = t('/logo.png', '/agritrack-specialist-logo.webp');
@@ -175,6 +180,14 @@ function page(lang, key, { title, description, body, kind, crumbs = [], schema =
       '@type': 'ListItem', position: index + 1, item: absolute(url), name: label
     }))
   }] : [];
+  const pageType = key === 'shop-info:about' ? 'AboutPage'
+    : key === 'shop-info:contact' ? 'ContactPage'
+    : kind === 'hub' || categories.has(key) ? 'CollectionPage' : 'WebPage';
+  const pageData = {
+    '@type': pageType, '@id': absolute(path) + '#webpage', url: absolute(path),
+    name: title, description, inLanguage: lang, isPartOf: { '@id': website['@id'] },
+    ...(kind === 'product' ? { mainEntity: { '@id': schema[0]['@id'] } } : {})
+  };
   files.set(path.slice(1) + 'index.html', `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -195,7 +208,7 @@ function page(lang, key, { title, description, body, kind, crumbs = [], schema =
 <meta property="og:image" content="${escape(shareImage)}">
 <link rel="stylesheet" href="/seo-assets/storefront.css">
 <link rel="stylesheet" href="/seo-assets/catalog.css">
-<script type="application/ld+json">${jsonLd([organization, ...breadcrumb, ...schema])}</script>
+<script type="application/ld+json">${jsonLd([organization, website, pageData, ...breadcrumb, ...schema])}</script>
 </head>
 <body>
 <header class="catalog-header">
@@ -238,6 +251,11 @@ for (const lang of languages) {
     const description = t(
       `${title}. Se ${entries.length} katalogvarianter fra ${brands} med varenummer, specifikationer og pris, hvor den er oplyst.`,
       `${title}. Browse ${entries.length} catalogue options from ${brands} with part numbers, specifications and prices where available.`);
+    const fitmentRows = entries.map(([path, label]) => {
+      const product = byProductKey.get(path.slice(4, -1));
+      const lengths = dimensions(product);
+      return `<tr><th scope="row">${link(path, label)}</th><td>${escape(lengths.map(measure).join(' / ') || '–')}</td></tr>`;
+    }).join('');
     const parent = category.parent && categories.get(category.parent);
     page(lang, key, {
       kind: category.kind, title, description,
@@ -245,12 +263,8 @@ for (const lang of languages) {
       schema: [itemList(pathOf(lang, key), entries, title)],
       body: `<p>${t('Bredder i udvalget','Widths in this selection')}: ${escape(widths)}. ${t('Kontrollér den præcise model, dimension og undervogn før bestilling.','Confirm the exact model, dimensions and undercarriage before ordering.')}</p>
         ${children.length ? `<h2>${t('Modeller og serier','Models and series')}</h2>${htmlList(categoryEntries(children))}` : ''}
-        <h2>${t('Produkter','Products')}</h2><div class="products">${entries.map(([path, label]) => {
-          const product = byProductKey.get(path.slice(4, -1));
-          const lengths = dimensions(product);
-          return `<article><h3>${link(path, label)}</h3>${lengths.length ? `<p>${t('Længde','Length')} ${escape(lengths.map(measure).join(' / '))}</p>` : ''}
-          </article>`;
-        }).join('')}</div>`
+        <h2>${t('Produkter','Products')}</h2>
+        <table class="track-options"><thead><tr><th scope="col">${t('Gummibælte og varenummer','Rubber track and part number')}</th><th scope="col">${t('Længde','Length')}</th></tr></thead><tbody>${fitmentRows}</tbody></table>`
     });
   }
 
@@ -330,6 +344,8 @@ for (const lang of languages) {
       <p>${t('Kontrollér model, undervogn og det eksisterende varenummer før bestilling.','Confirm the model, undercarriage and existing part number before ordering.')}</p>
       ${specs.length ? `<h2>${t('Tekniske specifikationer','Technical specifications')}</h2>
         ${unique(specs.map(s=>`<h3>${escape(s.model)}</h3><dl>${s.values.map(([l,v])=>`<dt>${escape(l)}</dt><dd>${escape(v)}</dd>`).join('')}</dl>`)).join('')}` : ''}
+      <h2>${t('Levering og garanti','Delivery and warranty')}</h2>
+      <p>${link(pathOf(lang, 'shop-info:delivery'), t('Se fragtpriser og leveringstid', 'See shipping charges and delivery times'))} · ${link(pathOf(lang, 'shop-info:warranty'), t('Hent producenternes garantibestemmelser', 'Download the manufacturers’ warranty terms'))}</p>
       ${p.technical_review?.length ? `<p>${t('Tekniske oplysninger kræver kontrol.','Technical information requires verification.')}</p>` : ''}`
     });
   }
@@ -353,7 +369,12 @@ for (const lang of languages) {
   page(lang, 'guide', {
     kind: 'guide', title: t('Sådan vælger du gummibælter','How to choose agricultural rubber tracks'),
     description: t('Find det rigtige landbrugsbælte ud fra maskinmodel, varenummer og dimensioner. Se også oplysninger om levering.', 'Match replacement tracks by machine model, part number and dimensions. Find information about delivery.'),
-    body: guide.map(([q,a])=>`<h2>${escape(q)}</h2><p>${escape(a)}</p>`).join('')
+    body: guide.map(([q,a])=>`<h2>${escape(q)}</h2><p>${escape(a)}</p>`).join('') +
+      `<h2>${t('Hvordan omregner jeg bæltemål til tommer?', 'How do I convert track dimensions to inches?')}</h2>
+      <p>${t('Divider millimetermålet med 25,4, og afrund til nærmeste hele tomme. Eksempel', 'Divide the measurement in millimetres by 25.4 and round to the nearest whole inch. Example')} · ${measure(635)}. ${t('Brug millimetermålet og varenummeret til at kontrollere pasformen.', 'Use the millimetre measurement and part number to verify fitment.')}</p>
+      <h2>${t('Hvor finder jeg pris, fragt og garanti?', 'Where can I find prices, shipping charges and warranty terms?')}</h2>
+      <p>${t('Varekortet viser en stykpris ekskl. moms, når der er en katalogpris. Ellers er prisen på forespørgsel.', 'The product page displays the unit price excluding VAT where a catalogue price is available. Otherwise, a quote is available on request.')} ${link(pathOf(lang, 'shop-info:delivery'), t('Se fragtpriser og leveringstid', 'See shipping charges and delivery times'))}. ${link(pathOf(lang, 'shop-info:warranty'), t('Find garantidokumentet efter producent og drivtype', 'Find the warranty document by manufacturer and drive type'))}.</p>
+      <p>${link(pathOf(lang), t('Find bæltet efter maskine, producent eller mål', 'Find tracks by machine, manufacturer or size'))} · ${link(pathOf(lang, 'shop-info:contact'), t('Få hjælp til at identificere bæltet', 'Get help identifying your track'))}</p>`
   });
   const blocks = [
     [t('Maskinmærker','Machine makes'), ['brand','combine']],
@@ -363,8 +384,6 @@ for (const lang of languages) {
   page(lang, '', {
     kind: 'hub', title: hubTitle(lang),
     description: t('Find landbrugsbælter til traktorer og mejetærskere. Se dokumenterede maskinmodeller, varenumre og dimensioner fra TAGEX, TREXELL og Trackman.', 'Browse replacement rubber tracks for tractors and combine harvesters. Find documented models, part numbers and dimensions from TAGEX, TREXELL and Trackman.'),
-    schema: [{ '@type': 'WebSite', '@id': absolute('/#website'), name: 'AgriTracks',
-      url: absolute('/'), inLanguage: ['da','en'], publisher: { '@id': organization['@id'] } }],
     body: blocks.map(([heading, kinds])=>`<h2>${heading}</h2>${htmlList(categoryEntries([...categories]
       .filter(([, c])=>kinds.includes(c.kind)).sort(([,a],[,b])=>a.label.localeCompare(b.label, lang, {numeric:true}))))}`).join('') +
       `<p>${link(pathOf(lang,'guide'), t('Guide til valg af gummibælte','Guide to choosing rubber tracks'))}</p>`
