@@ -1,0 +1,85 @@
+<!doctype html><html lang="da"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Mejetærskerdele.dk · SCANDI Trade</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px system-ui;color:#17344b;background:#f3f5f6}header,footer{background:#06258f;color:white;padding:16px max(4%,calc((100% - 1152px)/2));display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{width:123px;overflow:hidden;height:66px;display:grid;align-content:center}.logo img{width:288px;mix-blend-mode:lighten}header strong{margin-right:auto;font-size:clamp(18px,2.4vw,27px)}
+main{max-width:1200px;margin:auto;padding:24px}section,article,dialog{background:white;border:1px solid #dce2e5;border-radius:10px;padding:20px;color:inherit}
+.hero{background:#06258f;position:relative;overflow:hidden;padding:32px;color:white;border:0;border-bottom:6px solid #ffda00}
+.hero:after{content:'';position:absolute;inset:0 0 0 46%;background:url('@forside-da.png') right 13% / 170% auto no-repeat;clip-path:polygon(10% 0,100% 0,100% 100%,0 100%)}
+h1{font-size:clamp(26px,3vw,40px);margin:8px 0;line-height:1.08}.hero b{color:#ffda00;letter-spacing:2px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:18px 0}
+input,select,button{padding:12px;border:1px solid #bbc9d8;border-radius:6px;background:white;color:#162f58;font:inherit;max-width:100%}select,input{width:100%;margin-top:9px}header select{width:auto;margin:0}button{cursor:pointer;font-weight:650}button:hover,button.active{background:#ffda00;color:#102652}header button,.cta{background:#ffda00;border:0}
+small{display:block;color:#506178;margin:7px 0}.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0;overflow-wrap:anywhere}.grow{flex:1;min-width:145px}h2{font-size:21px}article{padding:12px 16px}.line img,.tiles img{width:72px;height:62px;object-fit:contain}.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.tiles button{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}footer a{color:white}footer{margin-top:26px;font-size:14px;gap:20px}dialog{width:min(94vw,600px);max-height:88vh;overflow-wrap:anywhere}dialog::backdrop{background:#051637a8}dialog img{width:100%;max-height:35vh;object-fit:contain}dialog input{width:85px;margin:0}#next{margin:auto;display:block}
+@media(max-width:850px){.hero:after{inset:0 0 0 55%;background-size:cover;background-position:right center}.tiles{grid-template-columns:1fr 1fr}.hero{padding:18px}.hero h1{font-size:24px}.hero b{font-size:10px}}@media(max-width:600px){main{padding:12px}.hero:after{display:none}.line img{width:44px}.line button{padding:9px}.logo{width:94px;height:48px}.logo img{width:220px}article{padding:10px}.tiles button{font-size:14px}}
+</style>
+<header><div class="logo"><img src="@logo.png" alt="SCANDI Trade"></div><strong>Mejetærskerdele.dk</strong><select id="lang" aria-label="Language"><option value="0">Dansk</option><option value="1">English</option></select><select id="currency" aria-label="Currency"><option>DKK</option><option>EUR</option></select><button id="bag"></button></header>
+<main><section class="hero"><b id="tag"></b><h1 id="heading"></h1></section>
+<div class="grid"><section><b id="machine"></b><select id="brand"></select><select id="model"></select><small id="hint"></small></section>
+<section><b id="category"></b><select id="group"></select><select id="type"></select></section>
+<section><b id="number"></b><input type="search" id="query" placeholder="TAGEX / OEM"><small id="example"></small><button id="reset"></button></section></div>
+<div class="tiles" id="tiles"></div><div class="line"><h2 class="grow" id="total"></h2><small id="note"></small></div><div id="results"></div><button id="next"></button></main>
+<footer><strong>SCANDI Trade ApS</strong><a href="tel:+4575299111">75 299 111</a><a href="mailto:mail@scanditrade.dk">mail@scanditrade.dk</a><a href="https://scanditrade.dk">Scandi Trade</a><a href="https://agritracks.eu">AgriTracks</a><a href="https://bolteogbosninger.com">Bolte og Bøsninger</a><a href="https://ex-bolt.com">Ex-Bolt</a><a href="https://hammermejsler.dk">Hammermejsler</a></footer>
+<dialog id="modal"></dialog>
+<script>
+const [items,groups]=@DATA;
+const $=id=>document.getElementById(id),cart=new Map(),byId=new Map(items.map(p=>[p.id,p]));
+let en=0,limit=20,filtered=[];
+const t=(a,b)=>en?b:a,esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const norm=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,'');
+for(const p of items)p.keys=[p.ref,p.sku,...p.ref.split('/')].map(norm);
+function options(id,label,entries){
+ const node=$(id),old=node.value;node.setAttribute('aria-label',label);
+ node.replaceChildren(new Option(label,''),...entries.map(([key,val])=>new Option(val,key)));node.value=old;
+ if(node.selectedIndex<0)node.selectedIndex=0;
+}
+const unique=arr=>[...new Set(arr)].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(x=>[x,x]);
+function photo(url){return url&&url.startsWith('https://landmaschinenshop.tagex.de/media/image/')?'<img loading="lazy" referrerpolicy="no-referrer" src="'+esc(url)+'" alt="" onerror="this.hidden=true">':''}
+function count(){$('bag').textContent=t('Kurv','Cart')+' · '+[...cart.values()].reduce((a,b)=>a+b,0)}
+function render(){
+ document.documentElement.lang=en?'en':'da';
+ const labels={tag:t('KATALOG · FORHÅNDSVISNING','CATALOGUE · PREVIEW'),machine:t('Søg efter maskine','Find by machine'),category:t('Søg efter varegruppe','Find by category'),number:t('Søg efter varenummer','Find by part number'),reset:t('Nulstil','Reset'),example:t('Eksempel · 666 289.0','Example · 666 289.0'),hint:t('Kun dokumenterede modeller. Dækningen er foreløbig.','Only documented models. Coverage is partial.'),next:t('Vis flere','Show more'),note:t('Salg lukket · priser ekskl. moms afventer','Sales closed · prices excl. VAT pending')+' ('+$('currency').value+')'};
+ for(const k in labels)$(k).textContent=labels[k];
+ $('heading').innerHTML=t('Reservedele til<br>mejetærskere','Spare parts for<br>combine harvesters');
+ options('brand',t('Alle mærker','All brands'),unique(items.flatMap(p=>p.brands)));
+ options('group',t('Alle varegrupper','All categories'),Object.entries(groups).map(([k,v])=>[k,v[en]]));
+ $('tiles').innerHTML=Object.entries(groups).map(([k,v])=>'<button data-group="'+k+'">'+photo(items.find(p=>p.group===k&&p.images.length)?.images[0])+v[en]+'</button>').join('');
+ count();filter();
+}
+function filter(){
+ const brand=$('brand').value,g=$('group').value,q=norm($('query').value);
+ const pool=items.filter(p=>(!brand||p.brands.includes(brand))&&(!g||p.group===g));
+ options('model',t('Alle modeller','All models'),unique(brand?pool.flatMap(p=>p.models):[]));
+ $('model').disabled=$('model').options.length===1;
+ const types=new Map(pool.map(p=>[p.name[0],p.name[en]]));
+ options('type',t('Alle typer','All types'),[...types].sort((a,b)=>a[1].localeCompare(b[1])));
+ const model=$('model').value,kind=$('type').value;
+ filtered=pool.filter(p=>(!model||p.models.includes(model))&&(!kind||p.name[0]===kind)&&(!q||p.keys.some(x=>x.includes(q))));
+ if(q)filtered.sort((a,b)=>Number(b.keys.includes(q))-Number(a.keys.includes(q)));
+ document.querySelectorAll('[data-group]').forEach(b=>b.classList.toggle('active',b.dataset.group===g));
+ limit=20;list()
+}
+function list(){
+ $('total').textContent=filtered.length+t(' reservedele',' parts');
+ $('results').innerHTML=filtered.slice(0,limit).map(p=>'<article class="line">'+photo(p.images[0])+'<div class="grow"><b>'+esc(p.name[en])+' · '+esc(p.ref)+'</b><small>'+esc(p.brands.join(', '))+' · TAGEX '+esc(p.sku)+'</small></div><button data-id="'+p.id+'">'+t('Vis del','Details')+'</button></article>').join('')||t('Ingen match. Prøv at nulstille filtrene.','No match. Try resetting filters.');
+ $('next').style.display=limit<filtered.length?'block':'none';
+}
+function popup(html){
+ $('modal').innerHTML='<button style="float:right" id="close">'+t('Luk','Close')+'</button>'+html;
+ $('close').onclick=()=>$('modal').close();$('modal').showModal()
+}
+function detail(p){
+ popup('<h2>'+esc(p.name[en])+'</h2>'+photo(p.images[0])+'<p>TAGEX '+esc(p.sku)+'<br>'+t('Sammenligningsnr.','Reference')+' '+esc(p.ref)+'</p><b>'+esc(p.brands.join(', '))+'</b><p>'+esc(p.models.join(', '))+'</p>'+(p.kg?esc(p.kg)+' kg':'')+'<p>'+ (p.status===1?t('På leverandørlager ved import','Available at import'):t('Kontakt os om lagerstatus','Contact us about availability'))+'</p><small>'+esc($('note').textContent)+'</small><div class="line"><input id="qty" aria-label="'+t('Antal','Quantity')+'" type="number" value="1" min="1" max="9999"><button class="cta" id="add">'+t('Læg i kurv','Add to cart')+'</button></div>'+(p.images.length>1?'<details><summary>'+t('Flere billeder og tegninger','More images and drawings')+'</summary>'+p.images.slice(1).map(photo).join('')+'</details>':''));
+ $('add').onclick=()=>{let n=$('qty').valueAsNumber;if(!Number.isInteger(n)||!$('qty').reportValidity())return;cart.set(p.id,(cart.get(p.id)||0)+n);count();$('modal').close()}
+}
+function basket(){
+ popup('<h2>'+t('Kurv','Cart')+'</h2>'+[...cart].map(([i,n])=>'<p>'+n+' × '+esc(byId.get(i).name[en])+' · '+esc(byId.get(i).sku)+' <button data-remove="'+i+'">'+t('Fjern','Remove')+'</button></p>').join('')+'<p>'+t('Forhåndsvisning. Der kan ikke afgives ordre.','Preview. Ordering is disabled.')+'</p>')
+}
+document.onclick=e=>{const b=e.target.closest('button')?.dataset;if(!b)return;
+ if(b.group){$('group').value=b.group;$('type').value='';filter()}
+ if(b.id)detail(byId.get(b.id));
+ if(b.remove){cart.delete(b.remove);count();basket()}};
+$('bag').onclick=basket;$('next').onclick=()=>{limit+=30;list()};
+$('reset').onclick=()=>{for(const id of ['query','brand','model','group','type'])$(id).value='';filter()};
+$('lang').onchange=()=>{en=+$('lang').value;render()};$('currency').onchange=render;
+for(const k of ['brand','model','type','group','query'])$(k).oninput=()=>{if(k==='brand')$('model').value='';if(k==='group')$('type').value='';filter()};
+render()
+</script></html>
