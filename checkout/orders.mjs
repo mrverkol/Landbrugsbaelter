@@ -24,9 +24,10 @@ const sessionToken = /^[a-f0-9]{64}$/;
 
 const eu = new Set('AT BE BG HR CY CZ EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'.split(' '));
 
+const danish = country => ['DK','DNK','DANMARK','DENMARK'].includes(String(country??'').trim().toUpperCase());
 async function withVat(pricing, country, registration, lookup) {
   const code = String(country ?? '').trim().toUpperCase();
-  const domestic = ['DK', 'DNK', 'DANMARK', 'DENMARK'].includes(code);
+  const domestic = danish(code);
   let vat = domestic ? Math.round(pricing.totalExcludingVat / 4) : null;
   let vatVerification = null;
   const prefix = code === 'GR' ? 'EL' : code;
@@ -73,18 +74,20 @@ export function createCheckout({ products, query, account, sendConfirmation, vat
     async placeOrder(input) {
       if (typeof input.id !== 'string' || !uuid.test(input.id)) throw new Error('Invalid order reference');
       const accountCustomer = await getCustomer(input.token);
+      const shippingAddress = validateDeliveryAddress(input.shippingAddress);
+      const domestic = danish(input.customer?.country) && danish(shippingAddress?.country ?? input.customer?.country);
       const customer = {};
       for (const field of [...fields, 'cvr']) {
         const source = accountCustomer && ['company', 'email', 'cvr'].includes(field)
           ? (field === 'cvr' ? accountCustomer.registration_no ?? accountCustomer.cvr ?? '' : accountCustomer[field])
-          : input.customer?.[field];
-        if (typeof source !== 'string' || source.length > 200 || (field !== 'cvr' && !source.trim())) {
+          : input.customer?.[field] ?? (['company','cvr'].includes(field) ? '' : undefined);
+        if (typeof source !== 'string' || source.length > 200 || (!source.trim() && !(domestic && (field === 'cvr' || (field === 'company' && !accountCustomer))))) {
           throw new Error('Invalid customer information: ' + field);
         }
         customer[field] = source.trim();
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)) throw new Error('Invalid email');
-      const shippingAddress = validateDeliveryAddress(input.shippingAddress);
+      if (customer.cvr && !customer.company) throw new Error('Missing company');
       const language = input.language === 'da' ? 'da' : 'en';
       const id = input.id.toLowerCase();
       const fingerprint = createHash('sha256').update(JSON.stringify({
