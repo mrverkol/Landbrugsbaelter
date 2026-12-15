@@ -174,7 +174,8 @@
     const input = { items, currency: document.getElementById('currency').value, token, language: language() };
     const form = add('form', '');
     for (const [key, da, en] of labels) {
-      const control = field(form, key, words(da, en), account?.[key] ?? (key === 'country' && language() === 'da' ? 'DK' : ''), key !== 'cvr');
+      const optional = !account && ['company','cvr'].includes(key);
+      const control = field(form, key, words(da, en)+(optional?words(' (valgfrit for danske privatkunder)',' (optional for Danish private buyers)'):''), account?.[key] ?? (key === 'country' && language() === 'da' ? 'DK' : ''), !optional && key !== 'cvr');
       if (account && ['company', 'email', 'cvr'].includes(key)) control.readOnly = true;
     }
     const deliveryLabels = [
@@ -213,6 +214,16 @@
       const shippingAddress = shippingToggle.checked
         ? Object.fromEntries(deliveryControls.map(([key]) => [key, values['shipping' + key] ?? '']))
         : null;
+      const danish = value => /^(DK|DNK|Danmark|Denmark)$/i.test(value.trim());
+      if ((!danish(customer.country) || !danish(shippingAddress?.country ?? customer.country)) &&
+          (!customer.company.trim() || !customer.cvr.trim())) {
+        message.textContent = words('Udlandsordrer kræver firma og momsnummer.', 'International orders require a company and VAT number.');
+        return;
+      }
+      if(customer.cvr.trim() && !customer.company.trim()){
+        message.textContent=words('Angiv firma ved køb med CVR.', 'Enter a company when providing a VAT number.');
+        return;
+      }
       const quote = await post('/api/quote', { ...input, country: customer.country, cvr: customer.cvr, shippingAddress });
       if (quote.totalIncludingVat === null) {
         message.textContent = words('Ved levering i EU skal du angive landekoden (fx DE) og et gyldigt EU-momsnummer med landekode. Kontakt os, hvis nummeret ikke kan verificeres, eller leveringen er uden for EU.', 'For EU delivery, enter the country code (e.g. DE) and a valid EU VAT number with its country prefix. Contact us if verification fails or delivery is outside the EU.');
