@@ -7,3 +7,4 @@ html[lang="da"] .shop-information[lang="en"],html[lang="en"] .shop-information[l
 .front-banner-en img{top:-46.3%}
 .front-banner-da,html[lang="da"] .front-banner-en{display:none}
 html[lang="da"] .front-banner-da{display:block}
+html[data-trade-account] .gross-price{display:none}.price{white-space:normal;overflow-wrap:anywhere}
