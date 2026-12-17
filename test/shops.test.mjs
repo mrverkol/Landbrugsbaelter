@@ -1,0 +1,40 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+
+test('SCANDI Trade launcher', async t => {
+  const server = createServer(async (req, res) => {
+    const path = req.url === '/shops/' ? '/shops/index.html' : req.url;
+    if (!/^\/shops\/[\w.-]+$/.test(path)) return res.writeHead(404).end();
+    const mime = {js:'text/javascript',html:'text/html',png:'image/png',webp:'image/webp',webmanifest:'application/manifest+json'};
+    const body = await readFile(new URL('..'+path,import.meta.url));
+    res.writeHead(200,{'Content-Type':mime[path.split('.').pop()]}).end(body);
+  });
+  await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
+  t.after(() => server.close());
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  for (const [width,userAgent,id] of [[320,'Android','android'],[390,'iPhone','apple'],[1200,'Chrome','desktop']]) {
+    const page = await browser.newPage({viewport:{width,height:820},userAgent});
+    await page.goto('http://127.0.0.1:'+server.address().port+'/shops/');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && [...document.images].every(i=>i.naturalWidth)));
+    assert.deepEqual(await page.locator('nav a').evaluateAll(nodes=>nodes.map(a=>a.hostname)),
+      ['scanditrade.dk','bolteogbosninger.com','ex-bolt.com','hammermejsler.dk','agritracks.eu']);
+    await page.click('#install');
+    assert.ok(await page.isVisible('#'+id));
+    await page.click('form button');
+    if (id==='android') {
+      await page.evaluate(()=>window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'),{prompt:()=>window.prompted=true})));
+      await page.click('#install');
+      assert.ok(await page.evaluate(()=>window.prompted));
+    }
+    await page.evaluate(()=>navigator.serviceWorker.ready.then(r=>r.active.state));
+    await page.reload();
+    await page.context().setOffline(true);
+    await page.reload();
+    assert.equal(await page.locator('nav a').count(),5);
+    await page.close();
+  }
+});
