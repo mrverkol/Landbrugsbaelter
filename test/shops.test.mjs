@@ -22,6 +22,9 @@ test('SCANDI Trade launcher', async t => {
     assert.equal(await page.locator("link[rel=canonical]").getAttribute("href"),"https://scanditrade.app/");
     assert.equal(await page.evaluate(async () => new URL((await (await fetch("app.webmanifest")).json()).start_url,location.href).pathname),"/");
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && [...document.images].every(i=>i.naturalWidth)));
+    assert.equal(await page.locator('nav .main small').textContent(),'Reservedele til entreprenørmaskiner');
+    const positions = await page.locator('nav .produkt').evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node).backgroundPosition));
+    assert.deepEqual(positions,['0% 0%','100% 0%','0% 100%','100% 100%']);
     assert.deepEqual(await page.locator('nav a').evaluateAll(nodes=>nodes.map(a=>a.hostname)),
       ['scanditrade.dk','bolteogbosninger.com','ex-bolt.com','hammermejsler.dk','agritracks.eu']);
     await page.click('#install');
@@ -37,6 +40,7 @@ test('SCANDI Trade launcher', async t => {
     await page.context().setOffline(true);
     await page.reload();
     assert.equal(await page.locator('nav a').count(),5);
+    assert.ok(await page.evaluate(async () => (await fetch('produkter.webp')).ok));
     await page.close();
   }
 });

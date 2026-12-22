@@ -1,6 +1,6 @@
 // Only the public launcher can be served offline. Never intercept shop requests.
-const cacheName = 'scandi-launcher-v2';
-const assets = ['./', 'logo.webp', 'maskiner.webp', 'app.js', 'app.webmanifest',
+const cacheName = 'scandi-launcher-v3';
+const assets = ['./', 'logo.webp', 'maskiner.webp', 'produkter.webp', 'app.js', 'app.webmanifest',
   '180.png', '192.png', '512.png', 'qr.png'].map(path => new URL(path, self.registration.scope).href);
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(assets)));
