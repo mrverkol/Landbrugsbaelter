@@ -139,7 +139,11 @@ async function scandiPanel(host, en, request) {
     for(const o of rows.slice(0,limit)) {
       const row=add(list,'article');
       add(row,'strong',shops.find(s=>s.id===o.shop).name);
-      add(row,'p',new Date(o.date).toLocaleDateString(locale,{timeZone:'Europe/Copenhagen'})+' · '+(o.total/100).toLocaleString(locale,{style:'currency',currency:o.currency})+t(' inkl. moms',' incl. VAT'));
+      const money=value=>(value/100).toLocaleString(locale,{style:'currency',currency:o.currency});
+      const amount=Number.isSafeInteger(o.total) ? money(o.total)+t(' inkl. moms',' incl. VAT')
+        : Number.isSafeInteger(o.totalExcludingVat) ? money(o.totalExcludingVat)+t(' ekskl. moms',' excl. VAT')
+        : t('Beløb ikke registreret','Amount not recorded');
+      add(row,'p',new Date(o.date).toLocaleDateString(locale,{timeZone:'Europe/Copenhagen'})+' · '+amount);
       const status=new Map([['paid',t('Betalt','Paid')],['credit_pending',t('Kreditordre','Credit order')],['pending',t('Afventer betaling','Awaiting payment')],['awaiting_invoice',t('Afventer faktura','Awaiting invoice')],['shipped',t('Afsendt','Shipped')]]);
       add(row,'small',(status.get(o.status)||o.status)+' · #'+o.id.slice(0,8)).title=o.id;
       if(o.reference) add(row,'small',t('Reference ','Reference ')+o.reference);
