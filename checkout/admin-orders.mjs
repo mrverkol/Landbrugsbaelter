@@ -20,6 +20,22 @@ export function adminOrders(query, token, send) {
     if (id !== null && !uuid.test(id)) return send(res, 400, { error: 'Invalid order reference' });
 
     try {
+      const scope = req.headers['x-scandi-history'];
+      if (scope !== undefined) {
+        const [shop,owner,department] = JSON.parse(Buffer.from(scope,'base64url').toString());
+        if (!owner || typeof owner !== 'string' || (department !== null && !department) || shop !== 'agritracks') {
+          return send(res,400,{error:'Invalid scope'});
+        }
+        const {rows} = await query(`
+          SELECT id, created_at AS date, payload->>'status' AS status,
+            payload->'pricing'->'currency' AS currency,
+            payload->'pricing'->'totalIncludingVat' AS total,
+            payload->'customer'->>'customerReference' AS reference
+          FROM agritracks_orders WHERE payload->>'accountId' = $1
+            AND ($2::text IS NULL OR payload #>> '{customer,department,id}' = $2)
+          ORDER BY created_at DESC`, [owner,department]);
+        return send(res,200,{scope,history:rows});
+      }
       if (id !== null) {
         const { rows: [row] } = await query(
           'SELECT id, created_at, sent_at, payload FROM agritracks_orders WHERE id = $1', [id]);

@@ -123,6 +123,8 @@ const routes = new Map([
     try { return await requestPassword(input); }
     catch { console.error('AgriTracks password request could not be completed'); return { ok: true }; }
   }],
+  ['/api/account/overview', ({token}) => account('overview',{token})],
+  ['/api/account/profile', ({token,profile}) => account('profile',{token,profile})],
   ...['login', 'session', 'application', 'logout', 'reset-password'].map(action => ['/api/account/' + action, input => account(action, input)])
 ]);
 function send(res, status, payload) {
