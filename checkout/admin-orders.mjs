@@ -30,6 +30,8 @@ export function adminOrders(query, token, send) {
           SELECT id, created_at AS date, payload->>'status' AS status,
             payload->'pricing'->'currency' AS currency,
             payload->'pricing'->'totalIncludingVat' AS total,
+            payload->'pricing'->'totalExcludingVat' AS "totalExcludingVat",
+            payload->'pricing'->'vat' AS vat,
             payload->'customer'->>'customerReference' AS reference
           FROM agritracks_orders WHERE payload->>'accountId' = $1
             AND ($2::text IS NULL OR payload #>> '{customer,department,id}' = $2)
