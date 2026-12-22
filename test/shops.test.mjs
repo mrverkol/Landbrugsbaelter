@@ -6,8 +6,8 @@ import { readFile } from 'node:fs/promises';
 
 test('SCANDI Trade launcher', async t => {
   const server = createServer(async (req, res) => {
-    const path = req.url === '/shops/' ? '/shops/index.html' : req.url;
-    if (!/^\/shops\/[\w.-]+$/.test(path)) return res.writeHead(404).end();
+    const path = req.url === "/" ? "/shops/index.html" : "/shops"+req.url;
+    if (req.url === "/favicon.ico" || !/^\/shops\/[\w.-]+$/.test(path)) return res.writeHead(404).end();
     const mime = {js:'text/javascript',html:'text/html',png:'image/png',webp:'image/webp',webmanifest:'application/manifest+json'};
     const body = await readFile(new URL('..'+path,import.meta.url));
     res.writeHead(200,{'Content-Type':mime[path.split('.').pop()]}).end(body);
@@ -18,7 +18,9 @@ test('SCANDI Trade launcher', async t => {
   t.after(() => browser.close());
   for (const [width,userAgent,id] of [[320,'Android','android'],[390,'iPhone','apple'],[1200,'Chrome','desktop']]) {
     const page = await browser.newPage({viewport:{width,height:820},userAgent});
-    await page.goto('http://127.0.0.1:'+server.address().port+'/shops/');
+    await page.goto('http://127.0.0.1:'+server.address().port+'/');
+    assert.equal(await page.locator("link[rel=canonical]").getAttribute("href"),"https://scanditrade.app/");
+    assert.equal(await page.evaluate(async () => new URL((await (await fetch("app.webmanifest")).json()).start_url,location.href).pathname),"/");
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && [...document.images].every(i=>i.naturalWidth)));
     assert.deepEqual(await page.locator('nav a').evaluateAll(nodes=>nodes.map(a=>a.hostname)),
       ['scanditrade.dk','bolteogbosninger.com','ex-bolt.com','hammermejsler.dk','agritracks.eu']);
