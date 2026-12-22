@@ -38,7 +38,10 @@ async function sendConfirmation(order, key) {
   const formatAddress = address => [address.company, address.contact, address.phone,
     address.address, address.postal + ' ' + address.city, address.country].filter(Boolean);
   const text = [
-    subject, da ? 'Faktureringsadresse:' : 'Billing address:',
+    subject,
+    ...(order.customer.customerReference?[(da?'Deres reference: ':'Your reference: ')+order.customer.customerReference]:[]),
+    ...(order.customer.department?[(da?'Afdeling: ':'Department: ')+order.customer.department.name]:[]),
+    da ? 'Faktureringsadresse:' : 'Billing address:',
     ...formatAddress(order.customer), '',
     da ? 'Leveringsadresse:' : 'Delivery address:',
     ...formatAddress(delivery ?? order.customer), '',
@@ -69,6 +72,8 @@ async function sendConfirmation(order, key) {
     '<strong style="font-size:24px">Agritracks</strong><br>SCANDI Trade ApS</td></tr><tr><td style="padding:24px">' +
     '<h1 style="font-size:24px">' + (da ? 'Ordrebekræftelse' : 'Order confirmation') + '</h1>' +
     '<p>' + (da ? 'Ordrenummer' : 'Order number') + ' <strong>' + esc(order.id) + '</strong></p>' +
+    (order.customer.customerReference?'<p>'+ (da?'Deres reference: ':'Your reference: ')+esc(order.customer.customerReference)+'</p>':'') +
+    (order.customer.department?'<p>'+ (da?'Afdeling: ':'Department: ')+esc(order.customer.department.name)+'</p>':'') +
     '<p style="line-height:1.5"><strong>' + (da ? 'Faktureringsadresse' : 'Billing address') +
     '</strong><br>' + billingAddress + '</p>' +
     '<p style="line-height:1.5"><strong>' + (da ? 'Leveringsadresse' : 'Delivery address') +
@@ -81,7 +86,7 @@ async function sendConfirmation(order, key) {
     '</td></tr></table></td></tr></table></body></html>';
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST', headers: { Authorization: 'Bearer ' + RESEND_API_KEY, 'Content-Type': 'application/json', 'Idempotency-Key': key },
-    body: JSON.stringify({ from: ORDER_EMAIL_FROM, to: [order.customer.email], bcc: [ORDER_EMAIL_TO], subject, html, text: text + '\n\n' + totals.map(([label, cents]) => label + ': ' + money.format(cents / 100)).join('\n') }),
+    body: JSON.stringify({ from: ORDER_EMAIL_FROM, to: [order.customer.orderingUser?.email||order.customer.email], bcc: [ORDER_EMAIL_TO], subject, html, text: text + '\n\n' + totals.map(([label, cents]) => label + ': ' + money.format(cents / 100)).join('\n') }),
     signal: AbortSignal.timeout(8000)
   });
   if (!response.ok) throw new Error('Order confirmation could not be sent');

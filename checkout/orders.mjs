@@ -75,11 +75,16 @@ export function createCheckout({ products, query, account, sendConfirmation, vat
       if (typeof input.id !== 'string' || !uuid.test(input.id)) throw new Error('Invalid order reference');
       const accountCustomer = await getCustomer(input.token);
       const shippingAddress = validateDeliveryAddress(input.shippingAddress);
+      const department=accountCustomer?.department;
+      if(department&&(String(input.departmentId??'')!==String(department.id)||!shippingAddress))throw Error('Refresh checkout for your department and enter the delivery address');
+      if(!department&&input.departmentId)throw Error('Department session expired');
+      const reference=input.customerReference??'';
+      if(typeof reference!=='string'||reference.length>120||/[\u0000-\u001f\u007f]/.test(reference)||(accountCustomer?.customer_reference_required&&!reference.trim()))throw Error('Enter a valid purchase order reference (maximum 120 characters)');
       const domestic = danish(input.customer?.country) && danish(shippingAddress?.country ?? input.customer?.country);
       const customer = {};
       for (const field of [...fields, 'cvr']) {
-        const source = accountCustomer && ['company', 'email', 'cvr'].includes(field)
-          ? (field === 'cvr' ? accountCustomer.registration_no ?? accountCustomer.cvr ?? '' : accountCustomer[field])
+        const source = accountCustomer && (department || ['company', 'email', 'cvr'].includes(field))
+          ? (field === 'cvr' ? accountCustomer.registration_no ?? accountCustomer.cvr ?? '' : accountCustomer[field] || (['contact','phone'].includes(field)?accountCustomer.ordering_user?.[field]:''))
           : input.customer?.[field] ?? (['company','cvr'].includes(field) ? '' : undefined);
         if (typeof source !== 'string' || source.length > 200 || (!source.trim() && !(domestic && (field === 'cvr' || (field === 'company' && !accountCustomer))))) {
           throw new Error('Invalid customer information: ' + field);
@@ -88,6 +93,8 @@ export function createCheckout({ products, query, account, sendConfirmation, vat
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)) throw new Error('Invalid email');
       if (customer.cvr && !customer.company) throw new Error('Missing company');
+      if(reference.trim())customer.customerReference=reference.trim();
+      if(department){customer.department=department;customer.orderingUser=accountCustomer.ordering_user;}
       const language = input.language === 'da' ? 'da' : 'en';
       const id = input.id.toLowerCase();
       const fingerprint = createHash('sha256').update(JSON.stringify({
