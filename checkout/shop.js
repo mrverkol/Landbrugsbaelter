@@ -83,12 +83,118 @@
     ['address', 'Adresse', 'Address'], ['postal', 'Postnummer', 'Postal code'], ['city', 'By', 'City'], ['country', 'Leveringsland (landekode, fx DK)', 'Delivery country (country code, e.g. DK)']
   ];
 
+// SCANDI customer panel v1. Keep this function identical across storefronts.
+async function scandiPanel(host, en, request) {
+  const t = (da,gb) => en ? gb : da;
+  const locale = en ? 'en-GB' : 'da-DK';
+  const root = host.shadowRoot || host.attachShadow({mode:'open'});
+  const panel = document.createElement('section');
+  root.replaceChildren(panel);
+  function add(parent,tag,value='') {
+    const node=document.createElement(tag);
+    node.textContent=value;
+    parent.append(node);
+    return node;
+  }
+  add(panel,'style',`
+    section{font:14px/1.45 system-ui;color:#172e47;text-align:left;background:white;padding:12px;overflow-wrap:anywhere}
+    h3{margin:18px 0 7px;font-size:16px;color:#073d70}h3:first-of-type{margin-top:0}
+    p{margin:4px 0}article{padding:9px 0;border-bottom:1px solid #d6e0e9}
+    input,select,button{box-sizing:border-box;font:inherit;width:100%;padding:8px;border:1px solid #9aafbf;border-radius:4px;background:white;color:inherit}
+    label{display:block;margin:6px 0}button{background:#06467d;color:white;font-weight:600;cursor:pointer;margin:6px 0}
+    button:disabled{opacity:.6}small{display:block;color:#475c70;font-size:13px}a{color:#06467d}
+    strong{display:block}aside{background:#fff1d2;padding:8px;margin:6px 0}
+  `);
+  const loading=add(panel,'p',t('Henter konto…','Loading account…'));
+  let data;
+  try { data=await request('overview'); }
+  catch {
+    loading.textContent=t('Kontoen kunne ikke hentes. Prøv igen eller log ind på ny.','Unable to load account. Retry or sign in again.');
+    return;
+  }
+  loading.remove();
+  const {shops,orders,profile,department}=data;
+  add(panel,'h3',t('Mine webshops og rabatter','My shops and discounts'));
+  for(const shop of shops) {
+    const row=add(panel,'article');
+    add(row,'strong',shop.name);
+    add(row,'span',shop.discount>0 ? shop.discount.toLocaleString(locale)+' % '+t('rabat','discount') : t('Standardpris','Standard price'));
+  }
+  add(panel,'h3',t('Ordrehistorik','Order history'));
+  for(const shop of shops.filter(s=>s.unavailable))
+    add(panel,'aside',shop.name+t(' – ordrer kunne ikke hentes.',' – orders unavailable.'));
+  const filter=add(panel,'select');
+  filter.setAttribute('aria-label',t('Filtrér efter webshop','Filter by shop'));
+  filter.add(new Option(t('Alle webshops','All shops'),''));
+  for(const shop of shops) filter.add(new Option(shop.name,shop.id));
+  const list=add(panel,'div');
+  const more=add(panel,'button',t('Vis flere','Show more'));
+  more.type='button';
+  let limit=5;
+  function show() {
+    list.replaceChildren();
+    const rows=orders.filter(o=>!filter.value||filter.value===o.shop);
+    const missing=shops.some(s=>s.unavailable&&(!filter.value||s.id===filter.value));
+    if(!rows.length&&!missing) add(list,'p',t('Ingen ordrer endnu.','No orders yet.'));
+    for(const o of rows.slice(0,limit)) {
+      const row=add(list,'article');
+      add(row,'strong',shops.find(s=>s.id===o.shop).name);
+      add(row,'p',new Date(o.date).toLocaleDateString(locale,{timeZone:'Europe/Copenhagen'})+' · '+(o.total/100).toLocaleString(locale,{style:'currency',currency:o.currency})+t(' inkl. moms',' incl. VAT'));
+      const status=new Map([['paid',t('Betalt','Paid')],['credit_pending',t('Kreditordre','Credit order')],['pending',t('Afventer betaling','Awaiting payment')],['awaiting_invoice',t('Afventer faktura','Awaiting invoice')],['shipped',t('Afsendt','Shipped')]]);
+      add(row,'small',(status.get(o.status)||o.status)+' · #'+o.id.slice(0,8)).title=o.id;
+      if(o.reference) add(row,'small',t('Reference ','Reference ')+o.reference);
+    }
+    more.hidden=limit>=rows.length;
+  }
+  filter.onchange=()=>{limit=5;show()};
+  more.onclick=()=>{limit+=10;show()};
+  show();
+  add(panel,'h3',t('Kontaktoplysninger','Contact details'));
+  add(panel,'strong',[profile.company,profile.registration_no].filter(Boolean).join(' · '));
+  add(panel,'p',data.user||profile.email);
+  if(department) {
+    add(panel,'p',[department.name,department.address,department.postal,department.city].join(' '));
+    add(panel,'small',t('Hovedkontoen administrerer oplysningerne.','Managed by the main account.'));
+    return;
+  }
+  if(data.manage) add(panel,'a',t('Administrér afdelinger','Manage departments')).href='https://scandi-admin.onrender.com/min-konto/afdelinger';
+  add(panel,'small',t('Ændringer gælder for alle dine webshops.','Changes apply to all your shops.'));
+  const form=add(panel,'form');
+  for(const [key,label] of [['contact',t('Kontaktperson','Contact')],['phone',t('Telefon','Phone')],['address',t('Adresse','Address')],['postal',t('Postnummer','Postal code')],['city',t('By','City')]]) {
+    const input=add(add(form,'label',label),'input');
+    input.name=key; input.value=profile[key]||''; input.required=true; input.maxLength=200;
+  }
+  const save=add(form,'button',t('Gem oplysninger','Save details'));
+  const message=add(form,'p');
+  message.setAttribute('role','status');
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    save.disabled=true;
+    message.textContent='';
+    try {
+      await request('profile',Object.fromEntries(new FormData(form)));
+      message.textContent=t('Oplysningerne er gemt.','Details saved.');
+    } catch { message.textContent=t('Kunne ikke gemme. Kontrollér felterne og dit login.','Unable to save. Check the fields and your login.'); }
+    finally {save.disabled=false}
+  };
+}
+
   function login() {
     reset(words('Kontokunde', 'Account customer'));
     if (account) {
       add('p', account.company+(account.department?' · '+account.department.name:''));
       if(account.department)add('p',account.ordering_user.email+' · '+account.department.address);
-      if(account.department_self_service&&!account.department){const link=add('a',words('Administrér afdelinger','Manage departments'));link.href='https://scandi-admin.onrender.com/min-konto/afdelinger';}
+      const open=add('button',words('Min konto og ordrer','My account and orders'));
+      const signedIn=token;
+      open.onclick=()=>{
+        const host=document.createElement('div');
+        open.replaceWith(host);
+        scandiPanel(host,language()==='en',async (action,profile)=>{
+          const result=await post('/api/account/'+action,{token:signedIn,profile});
+          if(profile && token===signedIn) account={...result.customer,cvr:result.customer.registration_no};
+          return result;
+        });
+      };
       const form = add('form', '');
       send(form, words('Log ud', 'Sign out'), async () => {
         await post('/api/account/logout', { token });
