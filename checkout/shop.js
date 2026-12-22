@@ -88,6 +88,7 @@
     if (account) {
       add('p', account.company+(account.department?' · '+account.department.name:''));
       if(account.department)add('p',account.ordering_user.email+' · '+account.department.address);
+      if(account.department_self_service&&!account.department){const link=add('a',words('Administrér afdelinger','Manage departments'));link.href='https://scandi-admin.onrender.com/min-konto/afdelinger';}
       const form = add('form', '');
       send(form, words('Log ud', 'Sign out'), async () => {
         await post('/api/account/logout', { token });
