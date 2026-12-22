@@ -53,3 +53,29 @@ test('delivery address is optional but required fields must be present when supp
   assert.throws(() => validateDeliveryAddress({ ...address, country: '' }), /Invalid delivery address/);
   assert.deepEqual(validateDeliveryAddress(address), address);
 });
+
+test('department reference is required and billing identity is authoritative', async () => {
+  let stored;
+  const dept={id:'8',name:'Aarhus',recipient:'Depot',address:'Dock Road 2',postal:'8000',city:'Aarhus',country:'DK'};
+  const user={email:'department@example.invalid',contact:'Receiver',phone:'12345678'};
+  const account={...customer,id:'main',registration_no:customer.cvr,department:dept,ordering_user:user,customer_reference_required:true,discount_percent:25};
+  const query=async (sql,args)=>{
+    if(sql.startsWith('SELECT payload'))return {rows:stored?[stored]:[]};
+    if(sql.startsWith('INSERT INTO agritracks_orders')){stored={payload:JSON.parse(args[2]),fingerprint:args[1],sent_at:null};return {rows:[stored]};}
+    if(sql.startsWith('UPDATE agritracks_orders'))return {rowCount:1};
+    throw Error('Unexpected query');
+  };
+  const checkout=createCheckout({products,query,account:async()=>({customer:account}),sendConfirmation:async()=>{}});
+  const token='a'.repeat(64);
+  const quote=await checkout.quote({items,token,currency:'EUR',shippingAddress:address});
+  const input={id,items,token,currency:'EUR',customer:{...customer,address:'Forged',email:'fake@example.invalid'},language:'da',shippingAddress:address,expectedTotalIncludingVat:quote.totalIncludingVat,departmentId:'8'};
+  await assert.rejects(checkout.placeOrder(input),/purchase order reference/);
+  await assert.rejects(checkout.placeOrder({...input,departmentId:'9',customerReference:'PO-123'}),/Refresh checkout/);
+  await checkout.placeOrder({...input,customerReference:' PO-123 '});
+  assert.equal(stored.payload.customer.address,customer.address);
+  assert.equal(stored.payload.customer.email,customer.email);
+  assert.equal(stored.payload.customer.customerReference,'PO-123');
+  assert.equal(stored.payload.customer.orderingUser.email,user.email);
+  assert.equal(stored.payload.accountId,'main');
+  assert.deepEqual(stored.payload.shippingAddress,address);
+});
