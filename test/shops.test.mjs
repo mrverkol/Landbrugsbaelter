@@ -22,6 +22,10 @@ test('SCANDI Trade launcher', async t => {
     assert.equal(await page.locator("link[rel=canonical]").getAttribute("href"),"https://scanditrade.app/");
     assert.equal(await page.evaluate(async () => new URL((await (await fetch("app.webmanifest")).json()).start_url,location.href).pathname),"/");
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && [...document.images].every(i=>i.naturalWidth)));
+    const shared = page.locator('section a');
+    assert.equal(await shared.getAttribute('href'),'https://scandi-admin.onrender.com/faelles-login');
+    assert.ok(await shared.isVisible());
+    assert.match(await page.locator('section').textContent(),/Hovedshoppen har eget login/);
     assert.equal(await page.locator('nav .main small').textContent(),'Reservedele til entreprenørmaskiner');
     const positions = await page.locator('nav .produkt').evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node).backgroundPosition));
     assert.deepEqual(positions,['0px 0px','100% 0px','0px 100%','50% 50%']);
