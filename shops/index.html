@@ -71,6 +71,11 @@ footer b{width:100%}
 }
 @media(max-width:370px){.produkt{width:56px}nav a{padding:12px;gap:10px}strong{font-size:17px}}
 @media(display-mode:standalone){#install{display:none}}
+.account-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.account-actions a{justify-content:center;text-align:center;font-weight:700;background:#01209e;color:white;border:2px solid #01209e;padding:12px 8px;border-radius:8px;overflow-wrap:anywhere}
+.account-actions a.apply{background:white;color:#01209e}
+.account-actions a:hover,.account-actions a:focus-visible{background:#ffed00;color:#061e74}
+@media(max-width:700px){.account-actions{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -79,7 +84,10 @@ footer b{width:100%}
 <main class="wrap">
 <h1>Vælg webshop</h1>
 <section style="margin:0 0 18px;padding:16px;background:white;border-radius:12px">
-<a href="https://scandi-admin.onrender.com/faelles-login" style="background:#01209e;color:white;padding:13px 18px;border-radius:8px;font-weight:700;justify-content:center">Fælles login til specialshops →</a>
+<div class="account-actions">
+<a href="https://scandi-admin.onrender.com/faelles-login">Fælles login til specialshops →</a>
+<a class="apply" href="https://scandi-admin.onrender.com/faelles-login?ansoeg=1">Ansøg om kontokundeordning</a>
+</div>
 <p style="margin:10px 0 0;text-align:center">Log ind én gang og skift mellem dine godkendte specialshops. Du kan også fortsætte uden login nedenfor. Hovedshoppen har eget login.</p>
 </section>
 <nav aria-label="Webshops">

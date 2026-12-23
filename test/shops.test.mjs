@@ -22,7 +22,10 @@ test('SCANDI Trade launcher', async t => {
     assert.equal(await page.locator("link[rel=canonical]").getAttribute("href"),"https://scanditrade.app/");
     assert.equal(await page.evaluate(async () => new URL((await (await fetch("app.webmanifest")).json()).start_url,location.href).pathname),"/");
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && [...document.images].every(i=>i.naturalWidth)));
-    const shared = page.locator('main > section a');
+    const apply=page.getByRole('link',{name:'Ansøg om kontokundeordning'});
+    assert.equal(await apply.getAttribute('href'),'https://scandi-admin.onrender.com/faelles-login?ansoeg=1');
+    assert.ok(await apply.isVisible());
+    const shared = page.locator('main > section a:not(.apply)');
     assert.equal(await shared.getAttribute('href'),'https://scandi-admin.onrender.com/faelles-login');
     assert.ok(await shared.isVisible());
     assert.match(await page.locator('main > section').textContent(),/Hovedshoppen har eget login/);
