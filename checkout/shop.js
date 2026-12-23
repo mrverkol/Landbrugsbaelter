@@ -185,6 +185,7 @@ async function scandiPanel(host, en, request) {
 
   function login() {
     reset(words('Kontokunde', 'Account customer'));
+    add('a',words('Fælles login · Skift webshop','Shared login · Switch shop')).href='https://scandi-admin.onrender.com/faelles-login';
     if (account) {
       add('p', account.company+(account.department?' · '+account.department.name:''));
       if(account.department)add('p',account.ordering_user.email+' · '+account.department.address);
@@ -491,7 +492,31 @@ async function scandiPanel(host, en, request) {
   }
   new MutationObserver(updateHeaderLanguage).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   updateHeaderLanguage();
-  if (token) {
+  async function sharedLogin(hash) {
+    const key='agritracks-sso-verifier';
+    const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+    history.replaceState(history.state,'',location.pathname+location.search);
+    if(hash==='#scandi-start') {
+      const verifier=hex(crypto.getRandomValues(new Uint8Array(32)));
+      sessionStorage.setItem(key,verifier);
+      const challenge=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+      location.replace('https://scandi-admin.onrender.com/faelles-login?shop=agritracks&challenge='+challenge);
+      return;
+    }
+    const verifier=sessionStorage.getItem(key);
+    sessionStorage.removeItem(key);
+    if(!verifier) throw Error();
+    const result=await post('/api/account/exchange',{code:hash.slice('#scandi-code='.length),verifier});
+    if(!/^[a-f0-9]{64}$/.test(result.token)) throw Error();
+    sessionStorage.setItem(sessionKey,result.token);
+    location.reload();
+  }
+  if(location.origin==='https://agritracks.eu' && /^#scandi-(start|code=[a-f0-9]{64})$/.test(location.hash)) {
+    sharedLogin(location.hash).catch(()=>{
+      reset(words('Fælles login','Shared login'));
+      add('a',words('Login mislykkedes. Prøv igen','Login failed. Try again')).href='https://scandi-admin.onrender.com/faelles-login';
+    });
+  } else if (token) {
     const savedToken = token;
     post('/api/account/session', { token: savedToken }).then(session => {
       if (token !== savedToken) return;
